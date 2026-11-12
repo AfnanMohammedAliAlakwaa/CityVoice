@@ -1,35 +1,36 @@
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from io import BytesIO
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
-from django.contrib.gis.geos import Point
-from django.db import transaction
+from django.core.exceptions import ObjectDoesNotExist
+from django.db.models.deletion import ProtectedError
 from django.db.models import Count, OuterRef, Q, Subquery
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import quote_sheetname
 from openpyxl.worksheet.datavalidation import DataValidation
+
 from assets.models import AssetType, MunicipalAsset
 from complaints.models import Complaint
-from locations.models import Neighborhood
+from locations.models import LocationReference, Neighborhood
 from maintenance.models import WorkOrder
 from municipal_services.models import MunicipalService
 from notifications.models import Notification
 
+from .asset_etl import AssetETLError, process_asset_excel
 from .decorators import municipal_required
 from .forms import AssetExcelUploadForm, MunicipalAssetForm
-from .asset_etl import AssetETLError, process_asset_excel
-from django.utils.dateparse import parse_date
+
 User = get_user_model()
-from django.core.paginator import Paginator
-from django.db.models import Case, IntegerField, Q, When
 
 @municipal_required
 def dashboard(request):
@@ -225,6 +226,8 @@ def services_assets(request):
         ).append(asset)
 
     service_sections = []
+    editing_asset = None
+    asset_form = MunicipalAssetForm()
 
     for service in services:
         service_sections.append(
@@ -236,8 +239,6 @@ def services_assets(request):
                 ),
             }
         )
-        editing_asset = None
-    asset_form = MunicipalAssetForm()
 
     edit_asset_id = request.GET.get(
         "edit",
@@ -265,9 +266,86 @@ def services_assets(request):
             "assets": assets,
             "service_sections": service_sections,
             "asset_form": asset_form,
-"editing_asset": editing_asset,
+            "editing_asset": editing_asset,
             "excel_form": AssetExcelUploadForm(),
         },
+    )
+
+
+@municipal_required
+@require_GET
+def neighborhood_location_references(
+    request,
+    neighborhood_id,
+):
+    neighborhood = get_object_or_404(
+        Neighborhood,
+        pk=neighborhood_id,
+        is_active=True,
+    )
+
+    references = (
+        LocationReference.objects
+        .filter(
+            neighborhoods=neighborhood,
+            is_active=True,
+        )
+        .only(
+            "id",
+            "reference_type",
+            "name_ar",
+            "source_class",
+        )
+        .order_by(
+            "reference_type",
+            "name_ar",
+            "id",
+        )
+    )
+
+    roads = []
+    landmarks = []
+    seen_references = set()
+
+    for reference in references:
+        reference_key = (
+            reference.reference_type,
+            reference.name_ar,
+        )
+
+        if reference_key in seen_references:
+            continue
+
+        seen_references.add(reference_key)
+
+        item = {
+            "id": reference.pk,
+            "name": reference.name_ar,
+            "type": reference.reference_type,
+            "type_label": (
+                reference.get_reference_type_display()
+            ),
+            "source_class": reference.source_class,
+        }
+
+        if (
+            reference.reference_type
+            == LocationReference.ReferenceType.ROAD
+        ):
+            roads.append(item)
+        else:
+            landmarks.append(item)
+
+    return JsonResponse(
+        {
+            "neighborhood": {
+                "id": neighborhood.pk,
+                "name": neighborhood.name_ar,
+            },
+            "roads": roads,
+            "landmarks": landmarks,
+            "references": roads + landmarks,
+        }
     )
 
 @municipal_required
@@ -305,23 +383,23 @@ def asset_create(request):
                 else field_name
         )
 
-    for error in field_errors:
-        if field_label:
-            error_messages.append(
-                f"{field_label}: {error}"
-            )
-        else:
-            error_messages.append(
-                str(error)
-            )
+        for error in field_errors:
+            if field_label:
+                error_messages.append(
+                    f"{field_label}: {error}"
+                )
+            else:
+                error_messages.append(
+                    str(error)
+                )
 
     messages.error(
-    request,
-    (
-        "تعذر حفظ الأصل. يرجى تصحيح البيانات التالية: "
-        + " • ".join(error_messages)
-    ),
-)
+        request,
+        (
+            "تعذر حفظ الأصل. يرجى تصحيح البيانات التالية: "
+            + " • ".join(error_messages)
+        ),
+    )
 
     return redirect(
         "municipal_portal:services_assets",
@@ -364,42 +442,79 @@ def asset_update(request, asset_id):
         f"{reverse('municipal_portal:services_assets')}"
         f"?edit={asset.pk}"
     )
+
+
+def _asset_has_related_records(asset):
+    """Return True when deleting the asset could remove historical records."""
+    for relation in asset._meta.related_objects:
+        accessor_name = relation.get_accessor_name()
+
+        if not accessor_name:
+            continue
+
+        try:
+            related_value = getattr(asset, accessor_name)
+        except ObjectDoesNotExist:
+            continue
+
+        if hasattr(related_value, "exists"):
+            if related_value.exists():
+                return True
+        elif related_value is not None:
+            return True
+
+    return False
+
+
 @municipal_required
 @require_POST
-def asset_create(request):
-    form = MunicipalAssetForm(
-        request.POST,
+def asset_delete(request, asset_id):
+    asset = get_object_or_404(
+        MunicipalAsset,
+        pk=asset_id,
     )
 
-    if form.is_valid():
-        asset = form.save()
+    if not request.user.is_staff:
+        messages.error(
+            request,
+            "لا توجد صلاحية لحذف الأصول.",
+        )
+        return redirect(
+            "municipal_portal:services_assets"
+        )
 
-        messages.success(
+    asset_code = asset.asset_code
+
+    if _asset_has_related_records(asset):
+        messages.error(
             request,
             (
-                f"تمت إضافة الأصل "
-                f"{asset.asset_code} بنجاح."
+                f"لا يمكن حذف الأصل {asset_code} لأنه مرتبط "
+                "ببلاغ أو أمر عمل أو سجل آخر."
             ),
         )
-
         return redirect(
-            "municipal_portal:services_assets",
+            "municipal_portal:services_assets"
         )
 
-    error_messages = []
-
-    for field_errors in form.errors.values():
-        for error in field_errors:
-            error_messages.append(str(error))
-
-    messages.error(
-        request,
-        "تعذر إضافة الأصل: "
-        + "، ".join(error_messages),
-    )
+    try:
+        asset.delete()
+    except ProtectedError:
+        messages.error(
+            request,
+            (
+                f"لا يمكن حذف الأصل {asset_code} لوجود "
+                "سجلات مرتبطة به."
+            ),
+        )
+    else:
+        messages.success(
+            request,
+            f"تم حذف الأصل {asset_code} بنجاح.",
+        )
 
     return redirect(
-        "municipal_portal:services_assets",
+        "municipal_portal:services_assets"
     )
 
 
@@ -452,15 +567,11 @@ def asset_import(request):
     except Exception as error:
         messages.error(
             request,
-        (
+            (
                 "حدث خطأ أثناء معالجة ملف Excel: "
                 f"{type(error).__name__}: {error}"
-        ),
-    )
-
-        return redirect(
-            "municipal_portal:services_assets",
-    )
+            ),
+        )
 
         return redirect(
             "municipal_portal:services_assets",
@@ -578,10 +689,15 @@ def asset_import(request):
     return redirect(
         "municipal_portal:services_assets",
     )
+
+
 @municipal_required
 def asset_excel_template(request):
     workbook = Workbook()
     worksheet = workbook.active
+    lists_worksheet = workbook.create_sheet(
+        "القوائم"
+    )
 
     worksheet.title = "الأصول البلدية"
     worksheet.sheet_view.rightToLeft = True
@@ -589,8 +705,8 @@ def asset_excel_template(request):
     worksheet.auto_filter.ref = "A1:L200"
 
     headers = [
-        "رمز الأصل *",
         "الخدمة *",
+        "نوع الأصل *",
         "اسم الأصل",
         "الحي",
         "العنوان",
@@ -608,8 +724,8 @@ def asset_excel_template(request):
     # صف توضيحي يمكن للمستخدم حذفه
     worksheet.append(
         [
-            "LIGHT-001",
             "الإنارة العامة",
+            "عمود إنارة",
             "إنارة حي النهضة",
             "",
             "حي النهضة - شارع الزبيري",
@@ -680,7 +796,7 @@ def asset_excel_template(request):
     worksheet.row_dimensions[2].height = 26
 
     widths = {
-        "A": 18,
+        "A": 24,
         "B": 24,
         "C": 28,
         "D": 22,
@@ -700,13 +816,25 @@ def asset_excel_template(request):
     # قائمة الخدمات الموجودة فعليًا في قاعدة البيانات
     service_names = list(
         MunicipalService.objects
+        .filter(is_active=True)
         .order_by("name_ar")
         .values_list("name_ar", flat=True)
     )
 
     if service_names:
-        service_formula = '"{}"'.format(
-            ",".join(service_names)
+        for row_number, service_name in enumerate(
+            service_names,
+            start=1,
+        ):
+            lists_worksheet.cell(
+                row=row_number,
+                column=1,
+                value=service_name,
+            )
+
+        service_formula = (
+            f"{quote_sheetname(lists_worksheet.title)}!"
+            f"$A$1:$A${len(service_names)}"
         )
 
         service_validation = DataValidation(
@@ -719,7 +847,47 @@ def asset_excel_template(request):
             service_validation
         )
 
-        service_validation.add("B2:B200")
+        service_validation.add("A2:A200")
+
+    # قائمة أنواع الأصول الفعّالة الموجودة فعليًا في قاعدة البيانات
+    asset_type_names = list(dict.fromkeys(
+        AssetType.objects.filter(
+            is_active=True,
+            service__is_active=True,
+        )
+        .order_by("name_ar")
+        .values_list("name_ar", flat=True)
+    ))
+
+    if asset_type_names:
+        for row_number, asset_type_name in enumerate(
+            asset_type_names,
+            start=1,
+        ):
+            lists_worksheet.cell(
+                row=row_number,
+                column=2,
+                value=asset_type_name,
+            )
+
+        asset_type_formula = (
+            f"{quote_sheetname(lists_worksheet.title)}!"
+            f"$B$1:$B${len(asset_type_names)}"
+        )
+
+        asset_type_validation = DataValidation(
+            type="list",
+            formula1=asset_type_formula,
+            allow_blank=False,
+        )
+
+        worksheet.add_data_validation(
+            asset_type_validation
+        )
+
+        asset_type_validation.add("B2:B200")
+
+    lists_worksheet.sheet_state = "hidden"
 
     status_validation = DataValidation(
         type="list",

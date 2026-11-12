@@ -1,4 +1,15 @@
+import re
+
 from django.contrib.gis.db import models
+from django.db import transaction
+
+
+ASSET_CODE_PREFIXES = {
+    "الإنارة العامة": "LIGHT",
+    "الطرق والأرصفة": "ROAD",
+    "المياه والصرف الصحي": "WATER",
+    "النظافة وإدارة النفايات": "WASTE",
+}
 
 
 class AssetType(models.Model):
@@ -44,6 +55,24 @@ class AssetType(models.Model):
 
     def __str__(self):
         return f"{self.name_ar} - {self.service.name_ar}"
+
+
+class AssetCodeSequence(models.Model):
+    service = models.OneToOneField(
+        "municipal_services.MunicipalService",
+        on_delete=models.PROTECT,
+        related_name="asset_code_sequence",
+    )
+    last_number = models.PositiveBigIntegerField(
+        default=0,
+    )
+
+    class Meta:
+        verbose_name = "تسلسل رموز الأصول"
+        verbose_name_plural = "تسلسلات رموز الأصول"
+
+    def __str__(self):
+        return f"{self.service.name_ar}: {self.last_number}"
 
 
 class MunicipalAsset(models.Model):
@@ -160,3 +189,80 @@ class MunicipalAsset(models.Model):
             f"{self.asset_code} - "
             f"{self.asset_type.service.name_ar}"
         )
+
+    def save(self, *args, **kwargs):
+        if self.asset_code:
+            return super().save(*args, **kwargs)
+
+        if self.asset_type_id is None:
+            raise ValueError(
+                "يجب تحديد نوع الأصل قبل إنشاء رمز الأصل."
+            )
+
+        service = self.asset_type.service
+        prefix = ASSET_CODE_PREFIXES.get(
+            service.name_ar,
+            f"SVC{service.pk}",
+        )
+
+        with transaction.atomic():
+            service.__class__.objects.select_for_update().get(
+                pk=service.pk
+            )
+
+            sequence, created = (
+                AssetCodeSequence.objects.get_or_create(
+                    service=service,
+                )
+            )
+
+            if created:
+                sequence.last_number = (
+                    self._largest_existing_code_number(
+                        service.pk,
+                        prefix,
+                    )
+                )
+
+            sequence.last_number += 1
+            sequence.save(
+                update_fields=["last_number"]
+            )
+
+            self.asset_code = (
+                f"{prefix}-{sequence.last_number:04d}"
+            )
+
+            return super().save(*args, **kwargs)
+
+    @classmethod
+    def _largest_existing_code_number(
+        cls,
+        service_id,
+        prefix,
+    ):
+        pattern = re.compile(
+            rf"^{re.escape(prefix)}-(\d+)$",
+            re.IGNORECASE,
+        )
+        largest_number = 0
+
+        existing_codes = (
+            cls.objects
+            .filter(
+                asset_type__service_id=service_id,
+                asset_code__istartswith=f"{prefix}-",
+            )
+            .values_list("asset_code", flat=True)
+        )
+
+        for code in existing_codes:
+            match = pattern.fullmatch(code.strip())
+
+            if match:
+                largest_number = max(
+                    largest_number,
+                    int(match.group(1)),
+                )
+
+        return largest_number

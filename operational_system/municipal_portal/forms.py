@@ -1,94 +1,149 @@
 from django import forms
 from django.contrib.gis.geos import Point
+from django.db.models import Q
 
 from assets.models import AssetType, MunicipalAsset
 from municipal_services.models import MunicipalService
 
 
-PRIMARY_ASSET_TYPES = {
-    "الإنارة العامة": "عمود إنارة",
-    "الطرق والأرصفة": "طريق",
-    "المياه والصرف الصحي": "منهل صرف صحي",
-    "النظافة وإدارة النفايات": "حاوية نفايات",
-}
+ROAD_ADDRESS_SUGGESTIONS = (
+    "الخط الدائري",
+    "خط وادي ظهر - شبام",
+    "شارع 16",
+    "شارع 20",
+    "شارع الرباط",
+    "شارع الرقاص",
+    "شارع الزبيري",
+    "شارع الزراعة",
+    "شارع الستين",
+    "شارع العدل",
+    "شارع القاهرة",
+    "شارع المحروقات",
+    "شارع الوحدة",
+    "شارع بغداد",
+    "شارع جمال عبدالناصر",
+    "شارع هائل",
+    "شارع هايل امام",
+    "طريق صنعاء الحديدة",
+)
 
 
 class MunicipalAssetForm(forms.ModelForm):
+    asset_code = forms.CharField(
+        label="رمز الأصل",
+        required=False,
+        disabled=True,
+        help_text=(
+            "يُنشئ النظام الرمز تلقائيًا عند حفظ الأصل."
+        ),
+        widget=forms.TextInput(
+            attrs={
+                "placeholder": "يُنشأ تلقائيًا عند الحفظ",
+                "autocomplete": "off",
+            }
+        ),
+    )
+
     service = forms.ModelChoiceField(
         label="الخدمة",
         queryset=MunicipalService.objects.none(),
-        empty_label="اختاري الخدمة",
+        empty_label="اختيار الخدمة",
+        error_messages={
+            "required": "يرجى اختيار الخدمة.",
+            "invalid_choice": "الخدمة المختارة غير صالحة.",
+        },
+    )
+
+    asset_type_name = forms.CharField(
+        label="نوع الأصل",
+        max_length=100,
+        help_text=(
+            "يمكن الاختيار من الاقتراحات أو كتابة نوع جديد."
+        ),
+        error_messages={
+            "required": "يرجى اختيار أو كتابة نوع الأصل.",
+            "max_length": (
+                "اسم نوع الأصل أطول من الحد المسموح."
+            ),
+        },
+        widget=forms.TextInput(
+            attrs={
+                "placeholder": "اختيار نوع الأصل أو كتابة نوع جديد",
+                "autocomplete": "off",
+                "list": "asset-type-suggestions",
+            }
+        ),
     )
 
     latitude = forms.DecimalField(
-    label="خط العرض",
-    max_digits=12,
-    decimal_places=7,
-    min_value=-90,
-    max_value=90,
-    error_messages={
-        "required": "يرجى إدخال خط العرض.",
-        "invalid": "خط العرض يجب أن يكون رقمًا صحيحًا.",
-        "min_value": "خط العرض يجب ألا يقل عن ‎-90.",
-        "max_value": "خط العرض يجب ألا يزيد على 90.",
-        "max_digits": "عدد خانات خط العرض أكبر من المسموح.",
-        "max_decimal_places": (
-            "خط العرض يجب ألا يتجاوز 7 أرقام بعد الفاصلة."
-        ),
-        "max_whole_digits": "قيمة خط العرض كبيرة جدًا.",
-    },
-    widget=forms.TextInput(
-        attrs={
-            "inputmode": "decimal",
-            "placeholder": "15.3694000",
-            "autocomplete": "off",
+        label="خط العرض",
+        max_digits=12,
+        decimal_places=7,
+        min_value=-90,
+        max_value=90,
+        error_messages={
+            "required": "يرجى إدخال خط العرض.",
+            "invalid": "خط العرض يجب أن يكون رقمًا صحيحًا.",
+            "min_value": "خط العرض يجب ألا يقل عن ‎-90.",
+            "max_value": "خط العرض يجب ألا يزيد على 90.",
+            "max_digits": "عدد خانات خط العرض أكبر من المسموح.",
+            "max_decimal_places": (
+                "خط العرض يجب ألا يتجاوز 7 أرقام بعد الفاصلة."
+            ),
+            "max_whole_digits": "قيمة خط العرض كبيرة جدًا.",
+        },
+        widget=forms.TextInput(
+            attrs={
+                "inputmode": "decimal",
+                "placeholder": "15.3694000",
+                "autocomplete": "off",
             }
         ),
     )
 
     longitude = forms.DecimalField(
-    label="خط الطول",
-    max_digits=12,
-    decimal_places=7,
-    min_value=-180,
-    max_value=180,
-    error_messages={
-        "required": "يرجى إدخال خط الطول.",
-        "invalid": "خط الطول يجب أن يكون رقمًا صحيحًا.",
-        "min_value": "خط الطول يجب ألا يقل عن ‎-180.",
-        "max_value": "خط الطول يجب ألا يزيد على 180.",
-        "max_digits": "عدد خانات خط الطول أكبر من المسموح.",
-        "max_decimal_places": (
-            "خط الطول يجب ألا يتجاوز 7 أرقام بعد الفاصلة."
-        ),
-        "max_whole_digits": "قيمة خط الطول كبيرة جدًا.",
-    },
-    widget=forms.TextInput(
-        attrs={
-            "inputmode": "decimal",
-            "placeholder": "44.1910000",
-            "autocomplete": "off",
+        label="خط الطول",
+        max_digits=12,
+        decimal_places=7,
+        min_value=-180,
+        max_value=180,
+        error_messages={
+            "required": "يرجى إدخال خط الطول.",
+            "invalid": "خط الطول يجب أن يكون رقمًا صحيحًا.",
+            "min_value": "خط الطول يجب ألا يقل عن ‎-180.",
+            "max_value": "خط الطول يجب ألا يزيد على 180.",
+            "max_digits": "عدد خانات خط الطول أكبر من المسموح.",
+            "max_decimal_places": (
+                "خط الطول يجب ألا يتجاوز 7 أرقام بعد الفاصلة."
+            ),
+            "max_whole_digits": "قيمة خط الطول كبيرة جدًا.",
+        },
+        widget=forms.TextInput(
+            attrs={
+                "inputmode": "decimal",
+                "placeholder": "44.1910000",
+                "autocomplete": "off",
             }
         ),
     )
 
     class Meta:
         model = MunicipalAsset
-
         fields = [
-    "asset_code",
-    "service",
-    "name_ar",
-    "neighborhood",
-    "address",
-    "status",
-    "condition",
-    "installation_date",
-    "last_maintenance_date",
-    "latitude",
-    "longitude",
-    "notes",
-]
+            "asset_code",
+            "service",
+            "asset_type_name",
+            "name_ar",
+            "neighborhood",
+            "address",
+            "status",
+            "condition",
+            "installation_date",
+            "last_maintenance_date",
+            "latitude",
+            "longitude",
+            "notes",
+        ]
         labels = {
             "asset_code": "رمز الأصل",
             "name_ar": "اسم الأصل",
@@ -100,38 +155,45 @@ class MunicipalAssetForm(forms.ModelForm):
             "last_maintenance_date": "تاريخ آخر صيانة",
             "notes": "ملاحظات",
         }
-
-        widgets = {
-            "asset_code": forms.TextInput(
-                attrs={
-                    "placeholder": "مثال: LIGHT-001",
-                }
+        help_texts = {
+            "address": (
+                "يمكن اختيار شارع أو مكان معروف من الاقتراحات، "
+                "أو كتابة وصف أدق للموقع."
             ),
-
+        }
+        error_messages = {
+            "neighborhood": {
+                "invalid_choice": "الحي المختار غير صالح.",
+            },
+        }
+        widgets = {
             "name_ar": forms.TextInput(
                 attrs={
                     "placeholder": "اسم مختصر للأصل",
+                    "autocomplete": "off",
                 }
             ),
-
             "address": forms.TextInput(
                 attrs={
-                    "placeholder": "وصف موقع الأصل",
+                    "placeholder": (
+                        "اختيار عنوان مقترح أو كتابة وصف الموقع"
+                    ),
+                    "autocomplete": "off",
+                    "list": "address-suggestions",
                 }
             ),
-
             "installation_date": forms.DateInput(
                 attrs={
                     "type": "date",
-                }
+                },
+                format="%Y-%m-%d",
             ),
-
             "last_maintenance_date": forms.DateInput(
                 attrs={
                     "type": "date",
-                }
+                },
+                format="%Y-%m-%d",
             ),
-
             "notes": forms.Textarea(
                 attrs={
                     "rows": 3,
@@ -143,12 +205,42 @@ class MunicipalAssetForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        # تحميل الخدمات الفعّالة في القائمة
-        if "service" in self.fields:
-            self.fields["service"].queryset = (
-                MunicipalService.objects
-                .filter(is_active=True)
-                .order_by("name_ar")
+        self.address_suggestions = (
+            ROAD_ADDRESS_SUGGESTIONS
+        )
+
+        current_asset_type = None
+
+        if self.instance.pk:
+            current_asset_type = getattr(
+                self.instance,
+                "asset_type",
+                None,
+            )
+
+        service_filter = Q(is_active=True)
+
+        if current_asset_type is not None:
+            service_filter |= Q(
+                pk=current_asset_type.service_id
+            )
+
+        self.fields["service"].queryset = (
+            MunicipalService.objects
+            .filter(service_filter)
+            .distinct()
+            .order_by("name_ar")
+        )
+
+        if (
+            not self.is_bound
+            and current_asset_type is not None
+        ):
+            self.fields["service"].initial = (
+                current_asset_type.service_id
+            )
+            self.fields["asset_type_name"].initial = (
+                current_asset_type.name_ar
             )
 
         location = getattr(
@@ -157,81 +249,91 @@ class MunicipalAssetForm(forms.ModelForm):
             None,
         )
 
-        if self.instance.pk:
-            # تحديد خدمة الأصل الحالية عند التعديل
-            asset_type = getattr(
-                self.instance,
-                "asset_type",
-                None,
+        if self.instance.pk and location is not None:
+            self.fields["latitude"].initial = (
+                f"{location.y:.7f}"
             )
-
-            if (
-                "service" in self.fields
-                and asset_type is not None
-            ):
-                self.fields["service"].initial = (
-                    asset_type.service_id
-                )
-
-            if location is not None:
-                self.fields["latitude"].initial = (
-                    f"{location.y:.7f}"
-                )
-
-                self.fields["longitude"].initial = (
-                    f"{location.x:.7f}"
-                )
+            self.fields["longitude"].initial = (
+                f"{location.x:.7f}"
+            )
 
         for field in self.fields.values():
             existing_class = field.widget.attrs.get(
                 "class",
                 "",
             )
-
             field.widget.attrs["class"] = (
                 f"{existing_class} mp-form-control"
             ).strip()
-        def clean(self):
-            cleaned_data = super().clean()
 
-            service = cleaned_data.get("service")
+    def clean(self):
+        cleaned_data = super().clean()
 
-            if service:
-                asset_type_name = PRIMARY_ASSET_TYPES.get(
-                    service.name_ar
+        asset_type_name = cleaned_data.get(
+            "asset_type_name",
+            "",
+        )
+
+        asset_type_name = " ".join(
+            asset_type_name.split()
+        )
+
+        cleaned_data["asset_type_name"] = (
+            asset_type_name
+        )
+
+        installation_date = cleaned_data.get(
+            "installation_date"
+        )
+        last_maintenance_date = cleaned_data.get(
+            "last_maintenance_date"
+        )
+
+        if (
+            installation_date is not None
+            and last_maintenance_date is not None
+            and last_maintenance_date < installation_date
+        ):
+            self.add_error(
+                "last_maintenance_date",
+                (
+                    "تاريخ آخر صيانة لا يمكن أن يسبق "
+                    "تاريخ تركيب الأصل."
+                ),
             )
 
-            if not asset_type_name:
-                self.add_error(
-                    "service",
-                    "هذه الخدمة غير مهيأة لإضافة الأصول.",
-                )
-
-            return cleaned_data
+        return cleaned_data
 
     def save(self, commit=True):
         asset = super().save(commit=False)
 
         service = self.cleaned_data["service"]
-
-        asset_type_name = PRIMARY_ASSET_TYPES[
-            service.name_ar
+        asset_type_name = self.cleaned_data[
+            "asset_type_name"
         ]
 
-        asset_type, unused_created = (
-            AssetType.objects.get_or_create(
+        asset_type = (
+            AssetType.objects
+            .filter(
                 service=service,
-                name_ar=asset_type_name,
-                defaults={
-                    "is_active": True,
-                },
+                name_ar__iexact=asset_type_name,
             )
+            .first()
         )
 
-        if not asset_type.is_active:
+        if asset_type is None:
+            asset_type = AssetType.objects.create(
+                service=service,
+                name_ar=asset_type_name,
+                is_active=True,
+            )
+        elif not asset_type.is_active:
             asset_type.is_active = True
             asset_type.save(
-                update_fields=["is_active"]
+                update_fields=[
+                    "is_active",
+                    "updated_at",
+                ]
             )
 
         asset.asset_type = asset_type
@@ -239,7 +341,6 @@ class MunicipalAssetForm(forms.ModelForm):
         latitude = float(
             self.cleaned_data["latitude"]
         )
-
         longitude = float(
             self.cleaned_data["longitude"]
         )
@@ -261,6 +362,10 @@ class AssetExcelUploadForm(forms.Form):
     excel_file = forms.FileField(
         label="ملف Excel",
         help_text="يسمح بملفات xlsx فقط.",
+        error_messages={
+            "required": "يرجى اختيار ملف Excel.",
+            "invalid": "تعذر قراءة الملف المختار.",
+        },
         widget=forms.FileInput(
             attrs={
                 "accept": (

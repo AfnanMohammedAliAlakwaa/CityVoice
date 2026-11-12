@@ -7,6 +7,7 @@ from . import (
     views,
     work_order_views,
 )
+
 app_name = "municipal_portal"
 
 
@@ -32,6 +33,14 @@ urlpatterns = [
         name="services_assets",
     ),
     path(
+        (
+            "services-assets/neighborhoods/"
+            "<int:neighborhood_id>/references/"
+        ),
+        views.neighborhood_location_references,
+        name="neighborhood_location_references",
+    ),
+    path(
         "services-assets/add/",
         views.asset_create,
         name="asset_create",
@@ -47,10 +56,15 @@ urlpatterns = [
         name="asset_excel_template",
     ),
     path(
-    "services-assets/<int:asset_id>/update/",
-    views.asset_update,
-    name="asset_update",
-),
+        "services-assets/<int:asset_id>/update/",
+        views.asset_update,
+        name="asset_update",
+    ),
+    path(
+        "services-assets/<int:asset_id>/delete/",
+        views.asset_delete,
+        name="asset_delete",
+    ),
     path(
         "notifications/",
         views.notification_list,
@@ -81,17 +95,16 @@ urlpatterns = [
         complaint_views.complaint_detail,
         name="complaint_detail",
     ),
-    
     path(
         "work-orders/",
         views.work_order_list,
         name="work_order_list",
     ),
     path(
-    "work-orders/<int:work_order_id>/reassign/",
-    work_order_views.reassign_work_order,
-    name="work_order_reassign",
-),
+        "work-orders/<int:work_order_id>/reassign/",
+        work_order_views.reassign_work_order,
+        name="work_order_reassign",
+    ),
     path(
         "workers/",
         views.worker_list,

@@ -301,6 +301,50 @@
 
     transform: translateY(0) scale(0.96);
 }
+
+.asset-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.asset-delete-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 6px 13px;
+    color: #a13a44;
+    background: #ffffff;
+    border: 1px solid #edcbd0;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 9px rgba(161, 58, 68, 0.05);
+    transition: color 0.18s ease, background-color 0.18s ease,
+                border-color 0.18s ease, box-shadow 0.18s ease,
+                transform 0.18s ease;
+}
+
+.asset-delete-button:hover {
+    color: #ffffff;
+    background: #b6424c;
+    border-color: #b6424c;
+    box-shadow: 0 7px 16px rgba(161, 58, 68, 0.18);
+    transform: translateY(-2px);
+}
+
+.asset-delete-button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(182, 66, 76, 0.16);
+}
+
+.asset-delete-button:active {
+    transform: translateY(0) scale(0.96);
+}
 #asset-create-panel .asset-action-button {
     transition:
         transform 0.16s ease,
@@ -575,6 +619,120 @@
         margin-top: 17px;
     }
 
+    .asset-delete-dialog {
+        width: min(440px, calc(100% - 28px));
+        max-width: 440px;
+    }
+
+    .asset-delete-dialog .asset-dialog-header {
+        align-items: center;
+        background: linear-gradient(180deg, #fffafa 0%, #ffffff 100%);
+        border-bottom-color: #f2dadd;
+    }
+
+    .asset-delete-heading {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .asset-delete-icon {
+        display: grid;
+        place-items: center;
+        flex: 0 0 46px;
+        width: 46px;
+        height: 46px;
+        color: #b6424c;
+        background: #fdecee;
+        border: 1px solid #f4d2d6;
+        border-radius: 15px;
+    }
+
+    .asset-delete-icon svg {
+        width: 23px;
+        height: 23px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .asset-delete-message {
+        margin: 0;
+        color: #52695d;
+        font-size: 13px;
+        line-height: 1.8;
+    }
+
+    .asset-delete-code {
+        margin-top: 13px;
+        padding: 11px 13px;
+        color: #183d2b;
+        background: #f5faf7;
+        border: 1px solid #dcebe2;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 800;
+        text-align: center;
+        direction: ltr;
+    }
+
+    .asset-delete-warning {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 12px;
+        padding: 10px 12px;
+        color: #8f3e46;
+        background: #fff4f5;
+        border: 1px solid #f2d4d7;
+        border-radius: 11px;
+        font-size: 11px;
+        line-height: 1.7;
+    }
+
+    .asset-delete-warning strong {
+        flex: 0 0 auto;
+    }
+
+    .asset-delete-dialog .asset-dialog-actions {
+        justify-content: flex-start;
+        padding-top: 15px;
+        border-top: 1px solid #e8f0eb;
+    }
+
+    .asset-delete-confirm-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 36px;
+        padding: 7px 15px;
+        color: #ffffff;
+        background: #b6424c;
+        border: 1px solid #b6424c;
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 5px 13px rgba(161, 58, 68, 0.16);
+        transition: transform 0.18s ease, box-shadow 0.18s ease,
+                    background-color 0.18s ease;
+    }
+
+    .asset-delete-confirm-button:hover {
+        background: #9f3540;
+        box-shadow: 0 7px 16px rgba(161, 58, 68, 0.22);
+        transform: translateY(-1px);
+    }
+
+    .asset-delete-confirm-button:disabled {
+        opacity: 0.65;
+        cursor: wait;
+        transform: none;
+    }
+
     @media (max-width: 650px) {
         .asset-service-tabs {
             justify-content: flex-start;
@@ -592,6 +750,7 @@
     /* تنسيق نموذج إضافة الأصل بصورة مدمجة وناعمة */
 
 #asset-create-panel {
+    --asset-field-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23315c45' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
     width: min(1120px, 100%);
     margin: 0 auto 20px;
     padding: 22px 24px 24px;
@@ -617,17 +776,17 @@
 }
 
 /* العنوان يمتد على عمودين */
-#asset-create-panel .asset-form-field:nth-child(5) {
+#asset-create-panel .asset-form-field[data-field-name="address"] {
     grid-column: span 2;
 }
 
 /* الملاحظات تكون آخر حقل وبعرض النموذج كاملًا */
-#asset-create-panel .asset-form-field:nth-child(12) {
+#asset-create-panel .asset-form-field[data-field-name="notes"] {
     grid-column: 1 / -1;
 }
 
 /* جعل مربع الملاحظات مدمجًا */
-#asset-create-panel .asset-form-field:nth-child(12) textarea {
+#asset-create-panel .asset-form-field[data-field-name="notes"] textarea {
     min-height: 68px;
 }
 #asset-create-panel .asset-form-field {
@@ -665,6 +824,30 @@
         box-shadow 0.18s ease;
 }
 
+/* توحيد سهم جميع القوائم ليطابق شكل سهم حقل الحي */
+#asset-create-panel .asset-form-field select,
+#asset-create-panel #id_asset_type_name {
+    padding-left: 40px;
+    background-color: #f9fcfa;
+    background-image: var(--asset-field-arrow);
+    background-repeat: no-repeat;
+    background-position: left 12px center;
+    background-size: 16px 16px;
+}
+
+#asset-create-panel .asset-form-field select {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+/* إخفاء مثلث المتصفح الخاص بـ datalist مع إبقاء النقر عليه فعالًا */
+#asset-create-panel #id_asset_type_name::-webkit-calendar-picker-indicator {
+    width: 32px;
+    height: 32px;
+    opacity: 0;
+    cursor: pointer;
+}
+
 #asset-create-panel .asset-form-field input:hover,
 #asset-create-panel .asset-form-field select:hover,
 #asset-create-panel .asset-form-field textarea:hover {
@@ -674,7 +857,7 @@
 #asset-create-panel .asset-form-field input:focus,
 #asset-create-panel .asset-form-field select:focus,
 #asset-create-panel .asset-form-field textarea:focus {
-    background: #ffffff;
+    background-color: #ffffff;
     border-color: #5fa77d;
     box-shadow: 0 0 0 3px rgba(42, 132, 82, 0.10);
 }
@@ -688,6 +871,115 @@
 #asset-create-panel .asset-form-field small {
     color: #718278;
     font-size: 10px;
+}
+
+#asset-create-panel .asset-form-field[data-field-name="asset_code"] input:disabled {
+    color: #60766a;
+    background-color: #f2f7f4;
+    border-style: dashed;
+    opacity: 1;
+    cursor: not-allowed;
+}
+
+#asset-create-panel .address-combobox-control {
+    position: relative;
+    width: 100%;
+}
+
+#asset-create-panel .address-combobox-control input {
+    padding-left: 40px;
+}
+
+#asset-create-panel .address-combobox-toggle {
+    position: absolute;
+    z-index: 2;
+    inset-block: 1px;
+    left: 1px;
+    right: auto;
+    width: 40px;
+    padding: 0;
+    background: transparent;
+    background-image: var(--asset-field-arrow);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 16px 16px;
+    border: 0;
+    border-radius: 10px;
+    font-size: 0;
+    cursor: pointer;
+}
+
+#asset-create-panel .address-combobox-toggle:hover {
+    background-color: transparent;
+}
+
+#asset-create-panel .address-combobox-toggle:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+#asset-create-panel .address-combobox-menu {
+    position: absolute;
+    z-index: 50;
+    top: calc(100% + 5px);
+    inset-inline: 0;
+    max-height: 270px;
+    padding: 5px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid #d7e7de;
+    border-radius: 12px;
+    box-shadow: 0 14px 28px rgba(23, 76, 47, 0.16);
+}
+
+#asset-create-panel .address-combobox-option {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: 9px 10px;
+    color: #203e2f;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    text-align: right;
+    cursor: pointer;
+}
+
+#asset-create-panel .address-combobox-option:hover,
+#asset-create-panel .address-combobox-option.is-active {
+    background: #eef7f1;
+}
+
+#asset-create-panel .address-combobox-option strong {
+    font-size: 12px;
+}
+
+#asset-create-panel .address-combobox-option small {
+    color: #718278;
+    font-size: 10px;
+}
+
+#asset-create-panel .address-combobox-empty {
+    padding: 12px;
+    color: #718278;
+    font-size: 11px;
+    text-align: center;
+}
+
+#asset-create-panel .asset-field-error {
+    color: #b42318;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#asset-create-panel .asset-form-errors {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    color: #8f1d1d;
+    background: #fff2f0;
+    border: 1px solid #f4c7c3;
+    border-radius: 11px;
+    font-size: 12px;
 }
 
 #asset-create-panel .asset-form-buttons {
@@ -712,13 +1004,13 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    #asset-create-panel .asset-form-field:nth-child(5) {
-    grid-column: span 2;
-}
+    #asset-create-panel .asset-form-field[data-field-name="address"] {
+        grid-column: span 2;
+    }
 
-#asset-create-panel .asset-form-field:nth-child(12) {
-    grid-column: 1 / -1;
-}
+    #asset-create-panel .asset-form-field[data-field-name="notes"] {
+        grid-column: 1 / -1;
+    }
 }
 
 /* الهاتف */
@@ -785,29 +1077,39 @@
     class="asset-form-panel {% if editing_asset %}is-visible{% endif %}"
     id="asset-create-panel"
 >
-<h2>
-    {% if editing_asset %}
-        تعديل الأصل:
-        <bdi>{{ editing_asset.asset_code }}</bdi>
-    {% else %}
-        إضافة أصل بلدي جديد
-    {% endif %}
-</h2>
+    <h2>
+        {% if editing_asset %}
+            تعديل الأصل:
+            <bdi>{{ editing_asset.asset_code }}</bdi>
+        {% else %}
+            إضافة أصل بلدي جديد
+        {% endif %}
+    </h2>
+
     <form
         method="post"
-        action="
-    {% if editing_asset %}
-        {% url 'municipal_portal:asset_update' editing_asset.pk %}
-    {% else %}
-        {% url 'municipal_portal:asset_create' %}
-    {% endif %}
-"
+        {% if editing_asset %}
+            action="{% url 'municipal_portal:asset_update' editing_asset.pk %}"
+        {% else %}
+            action="{% url 'municipal_portal:asset_create' %}"
+        {% endif %}
     >
         {% csrf_token %}
 
+        {% if asset_form.non_field_errors %}
+            <div class="asset-form-errors" role="alert">
+                {% for error in asset_form.non_field_errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
         <div class="asset-form-grid">
             {% for field in asset_form %}
-                <div class="asset-form-field">
+                <div
+                    class="asset-form-field"
+                    data-field-name="{{ field.name }}"
+                >
                     <label for="{{ field.id_for_label }}">
                         {{ field.label }}
 
@@ -821,6 +1123,12 @@
                     {% if field.help_text %}
                         <small>{{ field.help_text }}</small>
                     {% endif %}
+
+                    {% for error in field.errors %}
+                        <small class="asset-field-error">
+                            {{ error }}
+                        </small>
+                    {% endfor %}
                 </div>
             {% endfor %}
         </div>
@@ -830,28 +1138,58 @@
                 type="submit"
                 class="asset-action-button"
             >
-{% if editing_asset %}
-    حفظ التعديلات
-{% else %}
-    حفظ الأصل
-{% endif %}            </button>
-
-            <button
-                type="button"
-                class="asset-action-button asset-action-button--secondary"
-                data-close-panel="asset-create-panel"
-            >
-                إلغاء
+                {% if editing_asset %}
+                    حفظ التعديلات
+                {% else %}
+                    حفظ الأصل
+                {% endif %}
             </button>
+
+            {% if editing_asset %}
+                <a
+                    href="{% url 'municipal_portal:services_assets' %}"
+                    class="asset-action-button asset-action-button--secondary"
+                >
+                    إلغاء
+                </a>
+            {% else %}
+                <button
+                    type="button"
+                    class="asset-action-button asset-action-button--secondary"
+                    data-close-panel="asset-create-panel"
+                >
+                    إلغاء
+                </button>
+            {% endif %}
         </div>
     </form>
 </section>
+
+<div id="asset-type-service-map" hidden>
+    {% for section in service_sections %}
+        {% for asset_type in section.service.asset_types.all %}
+            {% if asset_type.is_active or editing_asset.asset_type_id == asset_type.pk %}
+                <span
+                    data-service-id="{{ section.service.pk }}"
+                    data-asset-type-name="{{ asset_type.name_ar }}"
+                ></span>
+            {% endif %}
+        {% endfor %}
+    {% endfor %}
+</div>
+
+<datalist id="asset-type-suggestions"></datalist>
+
+<datalist
+    id="address-suggestions"
+    data-references-url-template="{% url 'municipal_portal:neighborhood_location_references' 0 %}"
+></datalist>
 
 <dialog class="asset-dialog" id="asset-import-dialog">
     <div class="asset-dialog-header">
         <div>
             <h2>استيراد الأصول من Excel</h2>
-            <p>اختاري الملف المعبأ وفق نموذج النظام.</p>
+            <p>اختيار الملف المعبأ وفق نموذج النظام.</p>
         </div>
 
         <button
@@ -884,14 +1222,14 @@
 
             <span class="asset-file-text">
                 <strong>اختيار ملف Excel</strong>
-                <small id="excel-file-name">اضغطي هنا لاختيار ملف .xlsx</small>
+                <small id="excel-file-name">النقر هنا لاختيار ملف .xlsx</small>
             </span>
 
             {{ excel_form.excel_file }}
         </label>
 
         <div class="asset-import-note">
-            استخدمي نموذج Excel الذي تم تنزيله من النظام، وبحجم لا يتجاوز 5 MB.
+            يُرجى استخدام نموذج Excel الذي تم تنزيله من النظام، وبحجم لا يتجاوز 5 MB.
         </div>
 
         <div class="asset-dialog-actions">
@@ -904,6 +1242,81 @@
                 class="asset-action-button asset-action-button--secondary"
                 data-close-dialog="asset-import-dialog"
             >إلغاء</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog
+    class="asset-dialog asset-delete-dialog"
+    id="asset-delete-dialog"
+    aria-labelledby="asset-delete-dialog-title"
+    aria-describedby="asset-delete-dialog-description"
+>
+    <div class="asset-dialog-header">
+        <div class="asset-delete-heading">
+            <span class="asset-delete-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M3 6h18"></path>
+                    <path d="M8 6V4h8v2"></path>
+                    <path d="m19 6-1 14H6L5 6"></path>
+                    <path d="M10 11v5"></path>
+                    <path d="M14 11v5"></path>
+                </svg>
+            </span>
+
+            <div>
+                <h2 id="asset-delete-dialog-title">تأكيد حذف الأصل</h2>
+                <p>يرجى مراجعة الأصل قبل تأكيد الحذف.</p>
+            </div>
+        </div>
+
+        <button
+            type="button"
+            class="asset-dialog-close"
+            data-close-dialog="asset-delete-dialog"
+            aria-label="إغلاق"
+        >×</button>
+    </div>
+
+    <form
+        method="post"
+        class="asset-dialog-body"
+        id="asset-delete-confirm-form"
+    >
+        {% csrf_token %}
+
+        <p
+            class="asset-delete-message"
+            id="asset-delete-dialog-description"
+        >
+            هل تريد بالتأكيد حذف الأصل التالي من سجل الأصول البلدية؟
+        </p>
+
+        <div class="asset-delete-code" id="asset-delete-code">—</div>
+
+        <div class="asset-delete-warning">
+            <strong>تنبيه:</strong>
+            <span>
+                لا يمكن التراجع عن الحذف. ولن يسمح النظام بحذف الأصل إذا كان مرتبطًا ببلاغ أو أمر عمل أو سجل آخر.
+            </span>
+        </div>
+
+        <div class="asset-dialog-actions">
+            <button
+                type="submit"
+                class="asset-delete-confirm-button"
+                id="asset-delete-confirm-button"
+            >
+                حذف الأصل
+            </button>
+
+            <button
+                type="button"
+                class="asset-action-button asset-action-button--secondary"
+                data-close-dialog="asset-delete-dialog"
+            >
+                إلغاء
+            </button>
         </div>
     </form>
 </dialog>
@@ -1070,12 +1483,24 @@
 
                                         <td>
                                             {% if request.user.is_staff %}
-                                                <a
-                                                    href="{% url 'municipal_portal:services_assets' %}?edit={{ asset.pk }}#asset-create-panel"
-                                                    class="asset-edit-link"
-                                                >
-                                                    تعديل
-                                                </a>
+                                                <div class="asset-row-actions">
+                                                    <a
+                                                        href="{% url 'municipal_portal:services_assets' %}?edit={{ asset.pk }}#asset-create-panel"
+                                                        class="asset-edit-link"
+                                                    >
+                                                        تعديل
+                                                    </a>
+
+                                                    <button
+                                                        type="button"
+                                                        class="asset-delete-button"
+                                                        data-delete-asset
+                                                        data-delete-url="{% url 'municipal_portal:asset_delete' asset.pk %}"
+                                                        data-asset-code="{{ asset.asset_code }}"
+                                                    >
+                                                        حذف
+                                                    </button>
+                                                </div>
                                             {% else %}
                                                 —
                                             {% endif %}
@@ -1092,7 +1517,7 @@
                         </strong>
 
                         <p>
-                            استخدمي زر إضافة أصل أو استيراد Excel.
+                            يمكن استخدام زر إضافة أصل أو استيراد Excel.
                         </p>
                     </div>
                 {% endif %}
@@ -1114,6 +1539,483 @@
 {% block extra_js %}
 <script>
 (function () {
+    const serviceSelect = document.getElementById(
+        "id_service"
+    );
+
+    const assetTypeInput = document.getElementById(
+        "id_asset_type_name"
+    );
+
+    const assetTypeSuggestions = document.getElementById(
+        "asset-type-suggestions"
+    );
+
+    const assetTypeRecords = Array.from(
+        document.querySelectorAll(
+            "#asset-type-service-map [data-asset-type-name]"
+        )
+    ).map(item => ({
+        serviceId: item.dataset.serviceId,
+        name: item.dataset.assetTypeName,
+    }));
+
+    if (
+        serviceSelect
+        && assetTypeInput
+        && assetTypeSuggestions
+    ) {
+        const rebuildAssetTypeSuggestions = (
+            preserveValue
+        ) => {
+            const serviceId = serviceSelect.value;
+
+            if (!preserveValue) {
+                assetTypeInput.value = "";
+            }
+
+            const matchingNames = assetTypeRecords
+                .filter(item => (
+                    item.serviceId === serviceId
+                ))
+                .map(item => item.name);
+
+            const uniqueNames = Array.from(
+                new Set(matchingNames)
+            ).sort((first, second) => (
+                first.localeCompare(second, "ar")
+            ));
+
+            const options = uniqueNames.map(name => {
+                const option = document.createElement(
+                    "option"
+                );
+
+                option.value = name;
+                return option;
+            });
+
+            assetTypeSuggestions.replaceChildren(
+                ...options
+            );
+
+            assetTypeInput.disabled = !serviceId;
+
+            assetTypeInput.placeholder = serviceId
+                ? "اختيار نوع الأصل أو كتابة نوع جديد"
+                : "يجب اختيار الخدمة أولًا";
+        };
+
+        serviceSelect.addEventListener(
+            "change",
+            () => rebuildAssetTypeSuggestions(false)
+        );
+
+        rebuildAssetTypeSuggestions(true);
+    }
+
+    const neighborhoodSelect = document.getElementById(
+        "id_neighborhood"
+    );
+
+    const addressInput = document.getElementById(
+        "id_address"
+    );
+
+    const addressSuggestions = document.getElementById(
+        "address-suggestions"
+    );
+
+    if (
+        neighborhoodSelect
+        && addressInput
+        && addressSuggestions
+    ) {
+        const addressField = addressInput.closest(
+            ".asset-form-field"
+        );
+
+        const addressStatus = document.createElement(
+            "small"
+        );
+
+        addressStatus.className = "address-suggestions-status";
+        addressStatus.setAttribute("aria-live", "polite");
+
+        if (addressField) {
+            addressField.appendChild(addressStatus);
+        }
+
+        const addressControl = document.createElement(
+            "div"
+        );
+
+        addressControl.className = "address-combobox-control";
+
+        addressInput.parentNode.insertBefore(
+            addressControl,
+            addressInput
+        );
+
+        addressControl.appendChild(addressInput);
+
+        addressInput.removeAttribute("list");
+        addressInput.setAttribute("role", "combobox");
+        addressInput.setAttribute("aria-autocomplete", "list");
+        addressInput.setAttribute("aria-expanded", "false");
+
+        const addressToggle = document.createElement(
+            "button"
+        );
+
+        addressToggle.type = "button";
+        addressToggle.className = "address-combobox-toggle";
+        addressToggle.textContent = "";
+        addressToggle.setAttribute(
+            "aria-label",
+            "عرض جميع اقتراحات العنوان"
+        );
+
+        const addressMenu = document.createElement("div");
+        addressMenu.className = "address-combobox-menu";
+        addressMenu.setAttribute("role", "listbox");
+        addressMenu.hidden = true;
+
+        const addressMenuId = "address-suggestions-menu";
+        addressMenu.id = addressMenuId;
+        addressInput.setAttribute("aria-controls", addressMenuId);
+
+        addressControl.append(addressToggle, addressMenu);
+
+        const urlTemplate = (
+            addressSuggestions.dataset.referencesUrlTemplate
+            || ""
+        );
+
+        let activeAddressRequest = null;
+        let availableAddressReferences = [];
+        let activeAddressOptionIndex = -1;
+
+        const referenceTypeLabel = reference => (
+            reference.type === "road"
+                ? "شارع أو طريق داخل الحي"
+                : "مكان معروف داخل الحي"
+        );
+
+        const closeAddressMenu = () => {
+            addressMenu.hidden = true;
+            addressInput.setAttribute("aria-expanded", "false");
+            activeAddressOptionIndex = -1;
+        };
+
+        const addressMenuOptions = () => Array.from(
+            addressMenu.querySelectorAll(
+                ".address-combobox-option"
+            )
+        );
+
+        const setActiveAddressOption = index => {
+            const options = addressMenuOptions();
+
+            if (!options.length) {
+                return;
+            }
+
+            activeAddressOptionIndex = (
+                (index + options.length) % options.length
+            );
+
+            options.forEach((option, optionIndex) => {
+                option.classList.toggle(
+                    "is-active",
+                    optionIndex === activeAddressOptionIndex
+                );
+            });
+
+            options[activeAddressOptionIndex].scrollIntoView({
+                block: "nearest",
+            });
+        };
+
+        const chooseAddressReference = reference => {
+            addressInput.value = reference.name;
+            closeAddressMenu();
+            addressInput.focus();
+        };
+
+        const renderAddressMenu = references => {
+            const items = references.map(reference => {
+                const button = document.createElement("button");
+                const name = document.createElement("strong");
+                const type = document.createElement("small");
+
+                button.type = "button";
+                button.className = "address-combobox-option";
+                button.setAttribute("role", "option");
+
+                name.textContent = reference.name;
+                type.textContent = referenceTypeLabel(reference);
+
+                button.append(name, type);
+                button.addEventListener(
+                    "click",
+                    () => chooseAddressReference(reference)
+                );
+
+                return button;
+            });
+
+            if (!items.length) {
+                const emptyMessage = document.createElement("div");
+                emptyMessage.className = "address-combobox-empty";
+                emptyMessage.textContent = "لا توجد نتائج مطابقة.";
+                addressMenu.replaceChildren(emptyMessage);
+            } else {
+                addressMenu.replaceChildren(...items);
+            }
+
+            activeAddressOptionIndex = -1;
+        };
+
+        const openAddressMenu = showAll => {
+            if (!availableAddressReferences.length) {
+                return;
+            }
+
+            const query = showAll
+                ? ""
+                : addressInput.value.trim().toLocaleLowerCase("ar");
+
+            const matchingReferences = query
+                ? availableAddressReferences.filter(reference => (
+                    reference.name
+                        .toLocaleLowerCase("ar")
+                        .includes(query)
+                    || referenceTypeLabel(reference)
+                        .toLocaleLowerCase("ar")
+                        .includes(query)
+                ))
+                : availableAddressReferences;
+
+            renderAddressMenu(matchingReferences);
+            addressMenu.hidden = false;
+            addressInput.setAttribute("aria-expanded", "true");
+        };
+
+        const replaceAddressSuggestions = references => {
+            const seenNames = new Set();
+
+            availableAddressReferences = references
+                .filter(reference => {
+                    const name = (reference.name || "").trim();
+                    const normalizedName = name.toLocaleLowerCase(
+                        "ar"
+                    );
+
+                    if (!name || seenNames.has(normalizedName)) {
+                        return false;
+                    }
+
+                    seenNames.add(normalizedName);
+                    return true;
+                });
+
+            const options = availableAddressReferences.map(
+                reference => {
+                    const option = document.createElement(
+                        "option"
+                    );
+
+                    option.value = reference.name;
+                    option.label = referenceTypeLabel(reference);
+
+                    return option;
+                }
+            );
+
+            addressSuggestions.replaceChildren(...options);
+            addressToggle.disabled = !availableAddressReferences.length;
+        };
+
+        const clearAddressSuggestions = () => {
+            availableAddressReferences = [];
+            addressSuggestions.replaceChildren();
+            addressMenu.replaceChildren();
+            addressToggle.disabled = true;
+            closeAddressMenu();
+        };
+
+        addressToggle.addEventListener("click", () => {
+            if (addressMenu.hidden) {
+                openAddressMenu(true);
+                addressInput.focus();
+            } else {
+                closeAddressMenu();
+            }
+        });
+
+        addressInput.addEventListener("input", () => {
+            openAddressMenu(false);
+        });
+
+        addressInput.addEventListener("keydown", event => {
+            if (event.key === "ArrowDown") {
+                event.preventDefault();
+
+                if (addressMenu.hidden) {
+                    openAddressMenu(true);
+                }
+
+                setActiveAddressOption(
+                    activeAddressOptionIndex + 1
+                );
+            } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+
+                if (addressMenu.hidden) {
+                    openAddressMenu(true);
+                }
+
+                setActiveAddressOption(
+                    activeAddressOptionIndex - 1
+                );
+            } else if (
+                event.key === "Enter"
+                && activeAddressOptionIndex >= 0
+            ) {
+                event.preventDefault();
+
+                addressMenuOptions()[
+                    activeAddressOptionIndex
+                ].click();
+            } else if (event.key === "Escape") {
+                closeAddressMenu();
+            }
+        });
+
+        document.addEventListener("click", event => {
+            if (!addressControl.contains(event.target)) {
+                closeAddressMenu();
+            }
+        });
+
+        const loadNeighborhoodReferences = async (
+            preserveAddress
+        ) => {
+            const neighborhoodId = neighborhoodSelect.value;
+
+            if (activeAddressRequest) {
+                activeAddressRequest.abort();
+            }
+
+            clearAddressSuggestions();
+
+            if (!preserveAddress) {
+                addressInput.value = "";
+            }
+
+            if (!neighborhoodId) {
+                addressInput.placeholder = (
+                    "اختيار الحي أولًا أو كتابة العنوان يدويًا"
+                );
+
+                addressStatus.textContent = (
+                    "اختيار الحي يعرض الشوارع والأماكن المعروفة داخله."
+                );
+
+                return;
+            }
+
+            addressInput.placeholder = (
+                "جاري تحميل شوارع ومعالم الحي..."
+            );
+
+            addressStatus.textContent = (
+                "جاري تحميل اقتراحات العنوان..."
+            );
+
+            const requestController = new AbortController();
+            activeAddressRequest = requestController;
+
+            const requestUrl = urlTemplate.replace(
+                "/0/",
+                `/${encodeURIComponent(neighborhoodId)}/`
+            );
+
+            try {
+                const response = await fetch(requestUrl, {
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                    signal: requestController.signal,
+                });
+
+                if (!response.ok) {
+                    throw new Error(
+                        `HTTP ${response.status}`
+                    );
+                }
+
+                const data = await response.json();
+                const roads = Array.isArray(data.roads)
+                    ? data.roads
+                    : [];
+                const landmarks = Array.isArray(data.landmarks)
+                    ? data.landmarks
+                    : [];
+                const references = Array.isArray(data.references)
+                    ? data.references
+                    : [...roads, ...landmarks];
+
+                replaceAddressSuggestions(references);
+
+                addressInput.placeholder = (
+                    "اختيار عنوان مقترح أو كتابة عنوان أدق"
+                );
+
+                if (references.length) {
+                    addressStatus.textContent = (
+                        `تم تحميل ${references.length} اقتراحًا: `
+                        + `${roads.length} للشوارع والطرق، و`
+                        + `${landmarks.length} للأماكن المعروفة. `
+                        + "يمكن أيضًا كتابة عنوان يدويًا."
+                    );
+                } else {
+                    addressStatus.textContent = (
+                        "لا توجد اقتراحات مسجلة لهذا الحي؛ "
+                        + "يمكن كتابة العنوان يدويًا."
+                    );
+                }
+            } catch (error) {
+                if (error.name === "AbortError") {
+                    return;
+                }
+
+                clearAddressSuggestions();
+
+                addressInput.placeholder = (
+                    "كتابة وصف دقيق للموقع"
+                );
+
+                addressStatus.textContent = (
+                    "تعذر تحميل اقتراحات العنوان؛ "
+                    + "ما زالت الكتابة اليدوية متاحة."
+                );
+            } finally {
+                if (activeAddressRequest === requestController) {
+                    activeAddressRequest = null;
+                }
+            }
+        };
+
+        neighborhoodSelect.addEventListener(
+            "change",
+            () => loadNeighborhoodReferences(false)
+        );
+
+        loadNeighborhoodReferences(true);
+    }
+
     const tabs = document.querySelectorAll(
         "[data-service-tab]"
     );
@@ -1226,6 +2128,53 @@
             });
         });
 
+    const deleteDialog = document.getElementById(
+        "asset-delete-dialog"
+    );
+
+    const deleteForm = document.getElementById(
+        "asset-delete-confirm-form"
+    );
+
+    const deleteCode = document.getElementById(
+        "asset-delete-code"
+    );
+
+    const deleteConfirmButton = document.getElementById(
+        "asset-delete-confirm-button"
+    );
+
+    if (
+        deleteDialog
+        && deleteForm
+        && deleteCode
+        && deleteConfirmButton
+    ) {
+        document
+            .querySelectorAll("[data-delete-asset]")
+            .forEach(button => {
+                button.addEventListener("click", () => {
+                    deleteForm.action = button.dataset.deleteUrl;
+                    deleteCode.textContent = button.dataset.assetCode;
+                    deleteConfirmButton.disabled = false;
+                    deleteConfirmButton.textContent = "حذف الأصل";
+                    deleteDialog.showModal();
+                });
+            });
+
+        deleteForm.addEventListener("submit", () => {
+            deleteConfirmButton.disabled = true;
+            deleteConfirmButton.textContent = "جارٍ الحذف...";
+        });
+
+        deleteDialog.addEventListener("close", () => {
+            deleteForm.removeAttribute("action");
+            deleteCode.textContent = "—";
+            deleteConfirmButton.disabled = false;
+            deleteConfirmButton.textContent = "حذف الأصل";
+        });
+    }
+
     const excelInput = document.querySelector(
         '#asset-import-dialog input[type="file"]'
     );
@@ -1238,7 +2187,7 @@
         excelInput.addEventListener("change", () => {
             excelFileName.textContent = excelInput.files.length
                 ? excelInput.files[0].name
-                : "اضغطي هنا لاختيار ملف .xlsx";
+                : "النقر هنا لاختيار ملف .xlsx";
         });
     }
 

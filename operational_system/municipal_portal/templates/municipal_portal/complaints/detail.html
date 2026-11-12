@@ -12,8 +12,21 @@
         --cd-muted: #64776c;
         --cd-text: #233d2e;
         display: grid;
-        gap: 20px;
+        gap: 16px;
+        max-width: 1460px;
+        margin-inline: auto;
         color: var(--cd-text);
+    }
+
+    .cd-hero {
+        display: grid;
+        gap: 14px;
+        padding: 20px 22px;
+        border: 1px solid var(--cd-border);
+        border-radius: 22px;
+        background:
+            linear-gradient(135deg, #ffffff 0%, #eef8f2 100%);
+        box-shadow: 0 12px 34px rgb(35 125 80 / 7%);
     }
 
     .complaint-detail *,
@@ -63,6 +76,13 @@
         text-align: center;
         text-decoration: none;
         cursor: pointer;
+    }
+
+    .cd-button--compact {
+        min-height: 38px;
+        padding: 7px 15px;
+        border-radius: 10px;
+        font-size: 14px;
     }
 
     .cd-button:hover {
@@ -131,34 +151,104 @@
 
     .cd-grid {
         display: grid;
-        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: start;
-        gap: 20px;
+        gap: 16px;
     }
 
     .cd-column {
-        display: grid;
-        gap: 20px;
+        display: contents;
         min-width: 0;
+    }
+
+    .cd-card--details {
+        order: 1;
+    }
+
+    .cd-card--citizen {
+        order: 2;
+    }
+
+    .cd-card--description {
+        order: 3;
+    }
+
+    .cd-card--photo {
+        order: 4;
+    }
+
+    .cd-card--location {
+        order: 5;
+    }
+
+    .cd-card--review {
+        order: 6;
+    }
+
+    .cd-card--details,
+    .cd-card--citizen,
+    .cd-card--description,
+    .cd-card--review {
+        grid-column: 1 / -1;
     }
 
     .cd-card {
         min-width: 0;
-        padding: 24px;
+        padding: 22px;
         border: 1px solid var(--cd-border);
         border-radius: 20px;
         background: #fff;
+        box-shadow: 0 10px 30px rgb(30 88 55 / 5%);
     }
 
     .cd-card h2 {
-        margin: 0 0 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #edf3ef;
         font-size: 19px;
+    }
+
+    .cd-card--assignment .cd-info {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .cd-card--assignment .cd-wide {
+        grid-column: span 2;
+    }
+
+    .cd-card--details .cd-info,
+    .cd-card--citizen .cd-info {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .cd-card--citizen .cd-wide {
+        grid-column: auto;
+    }
+
+    .cd-card--review .cd-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cd-card--review .cd-form > .cd-help,
+    .cd-card--review .cd-form > .cd-note,
+    .cd-card--review .cd-form > .cd-form-actions {
+        grid-column: 1 / -1;
+    }
+
+    .cd-form-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 10px;
     }
 
     .cd-info {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 20px;
+        gap: 16px 22px;
         margin: 0;
     }
 
@@ -195,11 +285,19 @@
     .cd-photo {
         display: block;
         width: 100%;
-        max-height: 420px;
+        max-height: 360px;
         border: 1px solid var(--cd-border);
         border-radius: 14px;
         background: #f4f8f5;
         object-fit: contain;
+    }
+
+    .cd-card--photo .cd-photo {
+        height: 240px;
+        max-height: 240px;
+        object-fit: cover;
+        object-position: center;
+        background: #f6faf7;
     }
 
     .cd-caption,
@@ -282,12 +380,30 @@
     }
 
     .cd-map {
-        height: 300px;
+        position: relative;
+        height: 240px;
         margin-bottom: 16px;
         overflow: hidden;
         border: 1px solid var(--cd-border);
         border-radius: 14px;
         background: #f1f7f3;
+    }
+
+    .cd-map-feedback {
+        position: absolute;
+        z-index: 500;
+        inset: 14px 14px auto;
+        width: fit-content;
+        max-width: calc(100% - 28px);
+        margin: 0;
+        padding: 9px 13px;
+        border: 1px solid rgb(35 125 80 / 18%);
+        border-radius: 10px;
+        background: rgb(255 255 255 / 94%);
+        color: var(--cd-muted);
+        font-size: 13px;
+        line-height: 1.6;
+        box-shadow: 0 6px 20px rgb(0 0 0 / 8%);
     }
 
     .cd-map-status {
@@ -304,7 +420,19 @@
     }
 
     .cd-location-actions {
-        margin-top: 16px;
+        flex: 0 0 auto;
+        margin-top: 0;
+    }
+
+    .cd-location-meta {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .cd-location-meta .cd-info {
+        flex: 1 1 auto;
     }
 
     /* نافذة سجل البلاغ */
@@ -362,12 +490,191 @@
     }
 
     html.cd-history-open,
-    html.cd-history-open body {
+    html.cd-history-open body,
+    html.cd-assignment-open,
+    html.cd-assignment-open body {
         overflow: hidden;
     }
 
-    @media (max-width: 1000px) {
+    /* نافذة إسناد البلاغ */
+    .cd-assignment-dialog {
+        width: min(620px, calc(100% - 32px));
+        max-height: calc(100dvh - 40px);
+        margin: auto;
+        padding: 0;
+        overflow: hidden;
+        border: 1px solid var(--cd-border);
+        border-radius: 22px;
+        background: #fff;
+        color: var(--cd-text);
+        font: inherit;
+        box-shadow: 0 28px 90px rgb(0 0 0 / 24%);
+    }
+
+    .cd-assignment-dialog::backdrop {
+        background: rgb(11 46 29 / 58%);
+        backdrop-filter: blur(4px);
+    }
+
+    .cd-success-dialog {
+        width: min(380px, calc(100% - 28px));
+        margin: auto;
+        padding: 0;
+        overflow: hidden;
+        border: 1px solid var(--cd-border);
+        border-radius: 20px;
+        background: #fff;
+        color: var(--cd-text);
+        font: inherit;
+        text-align: center;
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+    }
+
+    .cd-success-dialog::backdrop {
+        background: rgb(15 35 25 / 48%);
+        backdrop-filter: blur(3px);
+    }
+
+    .cd-success-content {
+        display: grid;
+        justify-items: center;
+        gap: 12px;
+        padding: 26px 24px 22px;
+    }
+
+    .cd-success-icon {
+        display: grid;
+        place-items: center;
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        background: #e9f6ee;
+        color: var(--cd-green);
+    }
+
+    .cd-success-icon svg {
+        width: 30px;
+        height: 30px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .cd-success-content h2 {
+        margin: 0;
+        font-size: 21px;
+    }
+
+    .cd-success-content p {
+        margin: 0;
+        color: var(--cd-muted);
+        line-height: 1.8;
+    }
+
+    .cd-success-reference {
+        direction: ltr;
+        font-weight: 800;
+        color: var(--cd-text);
+    }
+
+    .cd-assignment-form {
+        display: grid;
+        max-height: calc(100dvh - 40px);
+    }
+
+    .cd-assignment-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 22px 24px;
+        border-bottom: 1px solid var(--cd-border);
+        background: linear-gradient(135deg, #f7fcf9, #eaf6ef);
+    }
+
+    .cd-assignment-header h2 {
+        margin: 0 0 5px;
+        font-size: 21px;
+    }
+
+    .cd-assignment-header p {
+        margin: 0;
+        color: var(--cd-muted);
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    .cd-icon-button {
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: 1px solid var(--cd-border);
+        border-radius: 12px;
+        background: #fff;
+        color: var(--cd-green);
+        font: inherit;
+        font-size: 24px;
+        cursor: pointer;
+    }
+
+    .cd-assignment-body {
+        display: grid;
+        gap: 18px;
+        padding: 24px;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+
+    .cd-assignment-actions {
+        display: flex;
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 18px 24px;
+        border-top: 1px solid var(--cd-border);
+        background: #fbfdfc;
+    }
+
+    .cd-assignment-summary {
+        display: grid;
+        gap: 14px;
+    }
+
+    .cd-assignment-summary .cd-button {
+        width: fit-content;
+        justify-self: start;
+    }
+
+    #review-section,
+    #assignment-section {
+        scroll-margin-top: 96px;
+    }
+
+    @media (max-width: 1100px) {
+        .cd-card--details .cd-info,
+        .cd-card--citizen .cd-info {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .cd-card--assignment .cd-info {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .cd-card--assignment .cd-wide {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @media (max-width: 800px) {
         .cd-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .cd-card--review .cd-form {
             grid-template-columns: 1fr;
         }
     }
@@ -383,9 +690,35 @@
             gap: 16px;
         }
 
-        .cd-actions,
-        .cd-form .cd-button {
+        .cd-card--details .cd-info,
+        .cd-card--citizen .cd-info {
+            grid-template-columns: 1fr;
+        }
+
+        .cd-card--citizen .cd-wide {
+            grid-column: auto;
+        }
+
+        .cd-card--assignment .cd-info {
+            grid-template-columns: 1fr;
+        }
+
+        .cd-card--assignment .cd-wide {
+            grid-column: auto;
+        }
+
+        .cd-actions {
             width: 100%;
+        }
+
+        .cd-form-actions {
+            width: 100%;
+        }
+
+        .cd-form-actions .cd-button,
+        .cd-assignment-summary .cd-button {
+            width: auto;
+            max-width: 100%;
         }
 
         .cd-actions .cd-button {
@@ -393,7 +726,21 @@
         }
 
         .cd-map {
-            height: 250px;
+            height: 220px;
+        }
+
+        .cd-card--photo .cd-photo {
+            height: 220px;
+            max-height: 220px;
+        }
+
+        .cd-location-meta {
+            display: grid;
+        }
+
+        .cd-location-actions,
+        .cd-location-actions .cd-button {
+            width: 100%;
         }
 
         .cd-history-dialog {
@@ -401,6 +748,32 @@
             max-height: calc(100vh - 20px);
             max-height: calc(100dvh - 20px);
             border-radius: 16px;
+        }
+
+        .cd-hero {
+            padding: 18px;
+            border-radius: 17px;
+        }
+
+        .cd-assignment-dialog {
+            width: calc(100% - 20px);
+            max-height: calc(100dvh - 20px);
+            border-radius: 17px;
+        }
+
+        .cd-assignment-form {
+            max-height: calc(100dvh - 20px);
+        }
+
+        .cd-assignment-header,
+        .cd-assignment-body,
+        .cd-assignment-actions {
+            padding: 16px;
+        }
+
+        .cd-assignment-actions {
+            display: grid;
+            grid-template-columns: 1fr;
         }
 
         .cd-history-toolbar,
@@ -414,7 +787,7 @@
     }
 </style>
 
-{% if complaint.location and maptiler_api_key %}
+{% if complaint.location %}
 <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -424,7 +797,7 @@
 
 {% block content %}
 <section class="complaint-detail">
-
+    <div class="cd-hero">
     <header class="cd-heading">
         <div>
             <h1>{{ complaint.service.name_ar }}</h1>
@@ -467,11 +840,12 @@
             الأولوية: {{ complaint.get_priority_display }}
         </span>
     </div>
+    </div>
 
     <div class="cd-grid">
         <div class="cd-column">
 
-            <section class="cd-card">
+            <section class="cd-card cd-card--details">
                 <h2>بيانات البلاغ</h2>
 
                 <dl class="cd-info">
@@ -522,14 +896,14 @@
                 </dl>
             </section>
 
-            <section class="cd-card">
+            <section class="cd-card cd-card--description">
                 <h2>وصف البلاغ</h2>
                 <div class="cd-description">
                     {{ complaint.description|linebreaks }}
                 </div>
             </section>
 
-            <section class="cd-card">
+            <section class="cd-card cd-card--photo">
                 <h2>صورة البلاغ</h2>
 
                 {% if complaint.photo %}
@@ -557,46 +931,44 @@
                 {% endif %}
             </section>
 
-            <section class="cd-card">
+            <section class="cd-card cd-card--location">
                 <h2>موقع البلاغ</h2>
 
                 {% if complaint.location %}
-                    {% if maptiler_api_key %}
-                        <div
-                            id="complaintMap"
-                            class="cd-map"
-                            data-lat="{{ complaint.location.y|unlocalize }}"
-                            data-lng="{{ complaint.location.x|unlocalize }}"
-                        >
-                            <p class="cd-map-status">
-                                جارٍ تحميل الخريطة…
-                            </p>
+                    <div
+                        id="complaintMap"
+                        class="cd-map"
+                        data-lat="{{ complaint.location.y|unlocalize }}"
+                        data-lng="{{ complaint.location.x|unlocalize }}"
+                    >
+                        <p class="cd-map-status">
+                            جارٍ تحميل الخريطة…
+                        </p>
+                    </div>
+
+                    <div class="cd-location-meta">
+                        <dl class="cd-info">
+                            <div class="cd-wide">
+                                <dt>الإحداثيات</dt>
+                                <dd>
+                                    <span class="cd-coordinates">
+                                        {{ complaint.location.y|unlocalize }},
+                                        {{ complaint.location.x|unlocalize }}
+                                    </span>
+                                </dd>
+                            </div>
+                        </dl>
+
+                        <div class="cd-actions cd-location-actions">
+                            <a
+                                href="https://www.google.com/maps/search/?api=1&amp;query={{ complaint.location.y|unlocalize }},{{ complaint.location.x|unlocalize }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="cd-button cd-button--secondary"
+                            >
+                                فتح الموقع في الخرائط
+                            </a>
                         </div>
-
-                        {{ maptiler_api_key|json_script:"complaint-map-key" }}
-                    {% endif %}
-
-                    <dl class="cd-info">
-                        <div class="cd-wide">
-                            <dt>الإحداثيات</dt>
-                            <dd>
-                                <span class="cd-coordinates">
-                                    {{ complaint.location.y|unlocalize }},
-                                    {{ complaint.location.x|unlocalize }}
-                                </span>
-                            </dd>
-                        </div>
-                    </dl>
-
-                    <div class="cd-actions cd-location-actions">
-                        <a
-                            href="https://www.google.com/maps/search/?api=1&amp;query={{ complaint.location.y|unlocalize }},{{ complaint.location.x|unlocalize }}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="cd-button cd-button--secondary"
-                        >
-                            فتح الموقع في الخرائط
-                        </a>
                     </div>
                 {% else %}
                     <p class="cd-note">
@@ -609,7 +981,7 @@
 
         <div class="cd-column">
 
-            <section class="cd-card">
+            <section class="cd-card cd-card--citizen">
                 <h2>بيانات المواطن</h2>
 
                 {% if complaint.citizen %}
@@ -655,8 +1027,11 @@
                 {% endif %}
             </section>
 
-            <section class="cd-card">
-                <h2>مراجعة البلاغ</h2>
+            <section
+                class="cd-card cd-card--review"
+                id="review-section"
+            >
+                <h2>مراجعة واعتماد بيانات البلاغ</h2>
 
                 {% if review_form.non_field_errors %}
                     <div class="cd-errors" role="alert">
@@ -703,17 +1078,22 @@
                         ></p>
 
                         <p class="cd-note">
-                            راجع الخدمة والتصنيف والأصل المرتبط،
-                            وحدد الأولوية قبل حفظ المراجعة.
+                            عدّل الخدمة أو التصنيف أو الأصل والأولوية عند الحاجة.
+                            بعد الحفظ ستُفتح نافذة إسناد البلاغ تلقائيًا.
                         </p>
 
-                        <button type="submit" class="cd-button">
-                            {% if complaint.status == "under_review" %}
-                                حفظ بيانات المراجعة
-                            {% else %}
-                                اعتماد المراجعة
-                            {% endif %}
-                        </button>
+                        <div class="cd-form-actions">
+                            <button
+                                type="submit"
+                                class="cd-button cd-button--compact"
+                            >
+                                {% if complaint.status == "under_review" %}
+                                    حفظ التعديلات والمتابعة
+                                {% else %}
+                                    اعتماد والمتابعة للإسناد
+                                {% endif %}
+                            </button>
+                        </div>
                     </form>
                 {% else %}
                     <p class="cd-note">
@@ -730,14 +1110,14 @@
                 {% endif %}
             </section>
 
-            <section class="cd-card">
-                <h2>إسناد البلاغ</h2>
+        </div>
+    </div>
 
-                {% if assignment_form.non_field_errors %}
-                    <div class="cd-errors" role="alert">
-                        {{ assignment_form.non_field_errors }}
-                    </div>
-                {% endif %}
+            <section
+                class="cd-card cd-card--assignment"
+                id="assignment-section"
+            >
+                <h2>إسناد البلاغ</h2>
 
                 {% if work_order %}
                     <dl class="cd-info">
@@ -835,45 +1215,41 @@
                         {% endif %}
                     </dl>
                     <div class="cd-actions" style="margin-top: 18px;">
-    <span class="cd-note">
-        رقم أمر العمل:
-        <strong><bdi>WO-{{ work_order.pk|stringformat:"06d" }}</bdi></strong>
-    </span>
+                        <span class="cd-note">
+                            رقم أمر العمل:
+                            <strong>
+                                <bdi>
+                                    WO-{{ work_order.pk|stringformat:"06d" }}
+                                </bdi>
+                            </strong>
+                        </span>
 
-    <a
-        href="{% url 'municipal_portal:work_order_list' %}?q={{ complaint.reference_number|urlencode }}"
-        class="cd-button cd-button--secondary"
-    >
-        عرض أمر العمل
-    </a>
-</div>
+                        <a
+                            href="{% url 'municipal_portal:work_order_list' %}?q={{ complaint.reference_number|urlencode }}"
+                            class="cd-button cd-button--secondary"
+                        >
+                            عرض أمر العمل
+                        </a>
+                    </div>
 
                 {% elif can_assign %}
                     {% if assignment_form.assigned_to.field.queryset.exists %}
-                        <form method="post" class="cd-form">
-                            {% csrf_token %}
+                        <div class="cd-assignment-summary">
+                            <p class="cd-note">
+                                اختر قائد الفريق، وأضف تعليمات التنفيذ،
+                                ثم أنشئ أمر العمل من نافذة الإسناد.
+                            </p>
 
-                            <input
-                                type="hidden"
-                                name="action"
-                                value="assign"
+                            <button
+                                type="button"
+                                class="cd-button cd-button--compact"
+                                id="openAssignmentDialog"
+                                aria-haspopup="dialog"
+                                aria-controls="assignmentDialog"
                             >
-
-                            {% for field in assignment_form %}
-                                <div class="cd-field">
-                                    <label for="{{ field.id_for_label }}">
-                                        {{ field.label }}
-                                    </label>
-
-                                    {{ field }}
-                                    {{ field.errors }}
-                                </div>
-                            {% endfor %}
-
-                            <button type="submit" class="cd-button">
-                                إسناد البلاغ وإنشاء أمر العمل
+                                إسناد البلاغ
                             </button>
-                        </form>
+                        </div>
                     {% else %}
                         <p class="cd-note">
                             لا توجد حسابات صيانة نشطة متاحة للإسناد.
@@ -891,8 +1267,121 @@
                 {% endif %}
             </section>
 
-        </div>
-    </div>
+    {% if can_assign and assignment_form.assigned_to.field.queryset.exists %}
+        <dialog
+            id="assignmentDialog"
+            class="cd-assignment-dialog"
+            aria-labelledby="assignmentDialogTitle"
+            data-has-errors="{{ assignment_form.errors|yesno:'true,false' }}"
+            dir="rtl"
+        >
+            <form method="post" class="cd-assignment-form" data-assignment-form>
+                {% csrf_token %}
+
+                <input type="hidden" name="action" value="assign">
+
+                <header class="cd-assignment-header">
+                    <div>
+                        <h2 id="assignmentDialogTitle">إسناد البلاغ</h2>
+                        <p>
+                            بلاغ رقم
+                            <bdi>{{ complaint.reference_number }}</bdi>
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="cd-icon-button"
+                        id="closeAssignmentDialog"
+                        aria-label="إغلاق نافذة الإسناد"
+                    >
+                        &times;
+                    </button>
+                </header>
+
+                <div class="cd-assignment-body">
+                    {% if assignment_form.non_field_errors %}
+                        <div class="cd-errors" role="alert">
+                            {{ assignment_form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    {% for field in assignment_form %}
+                        <div class="cd-field">
+                            <label for="{{ field.id_for_label }}">
+                                {{ field.label }}
+                            </label>
+
+                            {{ field }}
+
+                            {% if field.help_text %}
+                                <small class="cd-help">
+                                    {{ field.help_text }}
+                                </small>
+                            {% endif %}
+
+                            {{ field.errors }}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <footer class="cd-assignment-actions">
+                    <button
+                        type="button"
+                        class="cd-button cd-button--secondary cd-button--compact"
+                        id="cancelAssignmentDialog"
+                    >
+                        إلغاء
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="cd-button cd-button--compact"
+                    >
+                        تأكيد الإسناد وإنشاء أمر العمل
+                    </button>
+                </footer>
+            </form>
+        </dialog>
+    {% endif %}
+
+    {% if work_order %}
+        <dialog
+            id="assignmentSuccessDialog"
+            class="cd-success-dialog"
+            aria-labelledby="assignmentSuccessTitle"
+            dir="rtl"
+        >
+            <div class="cd-success-content">
+                <span class="cd-success-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <path d="m5 12 4 4L19 6"></path>
+                    </svg>
+                </span>
+
+                <h2 id="assignmentSuccessTitle">
+                    تم إسناد العمل بنجاح
+                </h2>
+
+                <p>
+                    تم إنشاء أمر العمل وإرساله إلى قائد الفريق.
+                </p>
+
+                <span class="cd-success-reference">
+                    WO-{{ work_order.pk|stringformat:"06d" }}
+                </span>
+
+                <button
+                    type="button"
+                    class="cd-button cd-button--compact"
+                    id="closeAssignmentSuccess"
+                    autofocus
+                >
+                    حسنًا
+                </button>
+            </div>
+        </dialog>
+    {% endif %}
 
     <dialog
         id="complaintHistoryDialog"
@@ -969,6 +1458,169 @@
             preventScroll: true
         });
     });
+})();
+</script>
+
+<script>
+(function () {
+    const dialog = document.getElementById("assignmentDialog");
+    const openButton = document.getElementById("openAssignmentDialog");
+    const closeButton = document.getElementById("closeAssignmentDialog");
+    const cancelButton = document.getElementById("cancelAssignmentDialog");
+
+    if (!dialog || !openButton || !closeButton || !cancelButton) {
+        return;
+    }
+
+    function openDialog() {
+        if (!dialog.open) {
+            dialog.showModal();
+            document.documentElement.classList.add("cd-assignment-open");
+        }
+    }
+
+    function closeDialog() {
+        if (dialog.open) {
+            dialog.close();
+        }
+    }
+
+    openButton.addEventListener("click", openDialog);
+    closeButton.addEventListener("click", closeDialog);
+    cancelButton.addEventListener("click", closeDialog);
+
+    dialog.addEventListener("click", function (event) {
+        if (event.target !== dialog) {
+            return;
+        }
+
+        const bounds = dialog.getBoundingClientRect();
+        const clickedOutside = (
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom
+        );
+
+        if (clickedOutside) {
+            closeDialog();
+        }
+    });
+
+    dialog.addEventListener("close", function () {
+        document.documentElement.classList.remove("cd-assignment-open");
+        openButton.focus({ preventScroll: true });
+    });
+
+    if (dialog.dataset.hasErrors === "true") {
+        openDialog();
+    }
+})();
+</script>
+
+<script>
+(function () {
+    const reference = "{{ complaint.reference_number|escapejs }}";
+    const reviewFlowKey =
+        "cityvoice:continue-to-assignment:" + reference;
+    const assignmentFlowKey =
+        "cityvoice:assignment-completed:" + reference;
+    const reviewForm = document.querySelector("[data-review-form]");
+    const assignmentForm = document.querySelector("[data-assignment-form]");
+    const reviewSection = document.getElementById("review-section");
+    const assignmentSection = document.getElementById("assignment-section");
+    const assignmentDialog = document.getElementById("assignmentDialog");
+    const successDialog = document.getElementById(
+        "assignmentSuccessDialog"
+    );
+    const closeSuccessButton = document.getElementById(
+        "closeAssignmentSuccess"
+    );
+    const openAssignmentButton = document.getElementById(
+        "openAssignmentDialog"
+    );
+
+    function setFlowFlag(key) {
+        try {
+            window.sessionStorage.setItem(key, "true");
+        } catch (error) {
+            /* يستمر إرسال النموذج حتى إن تعذر التخزين المحلي. */
+        }
+    }
+
+    function consumeFlowFlag(key) {
+        try {
+            const exists = window.sessionStorage.getItem(key) === "true";
+            window.sessionStorage.removeItem(key);
+            return exists;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function scrollToSection(section) {
+        if (!section) {
+            return;
+        }
+
+        section.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    }
+
+    if (reviewForm) {
+        reviewForm.addEventListener("submit", function () {
+            setFlowFlag(reviewFlowKey);
+        });
+    }
+
+    if (assignmentForm) {
+        assignmentForm.addEventListener("submit", function () {
+            setFlowFlag(assignmentFlowKey);
+        });
+    }
+
+    if (successDialog && closeSuccessButton) {
+        closeSuccessButton.addEventListener("click", function () {
+            successDialog.close();
+        });
+
+        successDialog.addEventListener("click", function (event) {
+            if (event.target === successDialog) {
+                successDialog.close();
+            }
+        });
+    }
+
+    if (consumeFlowFlag(reviewFlowKey)) {
+        const reviewHasErrors = reviewSection && reviewSection.querySelector(
+            ".errorlist, .cd-errors"
+        );
+
+        if (reviewHasErrors) {
+            scrollToSection(reviewSection);
+        } else {
+            scrollToSection(assignmentSection);
+
+            if (openAssignmentButton) {
+                window.setTimeout(function () {
+                    openAssignmentButton.click();
+                }, 450);
+            }
+        }
+    } else if (consumeFlowFlag(assignmentFlowKey)) {
+        const assignmentHasErrors = assignmentDialog &&
+            assignmentDialog.dataset.hasErrors === "true";
+
+        if (!assignmentHasErrors) {
+            if (successDialog) {
+                window.setTimeout(function () {
+                    successDialog.showModal();
+                }, 120);
+            }
+        }
+    }
 })();
 </script>
 
@@ -1087,15 +1739,14 @@
 })();
 </script>
 
-{% if complaint.location and maptiler_api_key %}
+{% if complaint.location %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
 (function () {
     const container = document.getElementById("complaintMap");
-    const keyElement = document.getElementById("complaint-map-key");
 
-    if (!container || !keyElement) {
+    if (!container) {
         return;
     }
 
@@ -1109,7 +1760,6 @@
 
     const latitude = Number(container.dataset.lat);
     const longitude = Number(container.dataset.lng);
-    const apiKey = JSON.parse(keyElement.textContent);
 
     if (
         !Number.isFinite(latitude) ||
@@ -1127,26 +1777,117 @@
         16
     );
 
-    L.tileLayer(
-        "https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png" +
-        "?key=" + encodeURIComponent(apiKey),
+    const providers = [
         {
-            tileSize: 512,
-            zoomOffset: -1,
-            maxZoom: 19,
-            attribution:
-                '&copy; <a href="https://www.maptiler.com/copyright/" ' +
-                'target="_blank" rel="noopener noreferrer">MapTiler</a> ' +
-                '&copy; <a href="https://www.openstreetmap.org/copyright" ' +
-                'target="_blank" rel="noopener noreferrer">' +
-                'OpenStreetMap</a> contributors'
+            url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            options: {
+                maxZoom: 19,
+                attribution:
+                    '&copy; <a href="https://www.openstreetmap.org/copyright" ' +
+                    'target="_blank" rel="noopener noreferrer">' +
+                    'OpenStreetMap</a> contributors'
+            }
+        },
+        {
+            url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+            options: {
+                subdomains: "abc",
+                maxZoom: 17,
+                attribution:
+                    '<a href="https://opentopomap.org" ' +
+                    'target="_blank" rel="noopener noreferrer">' +
+                    '&copy; OpenTopoMap</a> ' +
+                    '<a href="https://www.openstreetmap.org/copyright" ' +
+                    'target="_blank" rel="noopener noreferrer">' +
+                    '&copy; OpenStreetMap</a>'
+            }
         }
-    ).addTo(map);
+    ];
 
-    L.marker([latitude, longitude])
+    const feedback = document.createElement("p");
+    feedback.className = "cd-map-feedback";
+    feedback.textContent = "جارٍ تحميل تفاصيل الخريطة…";
+    container.appendChild(feedback);
+
+    let activeLayer = null;
+    let loadingAttempt = 0;
+
+    function loadProvider(providerIndex) {
+        const provider = providers[providerIndex];
+
+        if (!feedback.isConnected) {
+            container.appendChild(feedback);
+        }
+
+        if (!provider) {
+            feedback.textContent =
+                "تعذر تحميل خلفية الخريطة. " +
+                "ما زال موقع البلاغ موضحًا، ويمكن فتحه في الخرائط.";
+            return;
+        }
+
+        loadingAttempt += 1;
+        const currentAttempt = loadingAttempt;
+        let tileErrors = 0;
+
+        if (activeLayer) {
+            map.removeLayer(activeLayer);
+        }
+
+        feedback.textContent = providerIndex === 0
+            ? "جارٍ تحميل تفاصيل الخريطة…"
+            : "جارٍ تجربة خريطة بديلة…";
+
+        activeLayer = L.tileLayer(provider.url, provider.options);
+
+        activeLayer.on("load", function () {
+            if (currentAttempt === loadingAttempt) {
+                feedback.remove();
+            }
+        });
+
+        activeLayer.on("tileerror", function () {
+            if (currentAttempt !== loadingAttempt) {
+                return;
+            }
+
+            tileErrors += 1;
+
+            if (tileErrors === 3) {
+                loadProvider(providerIndex + 1);
+            }
+        });
+
+        activeLayer.addTo(map);
+    }
+
+    loadProvider(0);
+
+    L.circleMarker([latitude, longitude], {
+        radius: 10,
+        color: "#ffffff",
+        weight: 3,
+        fillColor: "#237d50",
+        fillOpacity: 1
+    })
         .addTo(map)
         .bindPopup("موقع البلاغ")
         .openPopup();
+
+    L.control.scale({
+        imperial: false
+    }).addTo(map);
+
+    window.requestAnimationFrame(function () {
+        map.invalidateSize();
+    });
+
+    window.setTimeout(function () {
+        map.invalidateSize();
+    }, 300);
+
+    /* نقطة ربط جاهزة لإضافة طبقات GIS لاحقًا. */
+    window.cityVoiceComplaintMap = map;
 })();
 </script>
 {% endif %}

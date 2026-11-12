@@ -723,6 +723,69 @@ document.addEventListener("DOMContentLoaded", function () {
     gap: 18px;
 }
 
+.route-summary {
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid #cfe7d8;
+    border-radius: 14px;
+    background: #f4fbf7;
+}
+
+.route-summary.is-visible {
+    display: grid;
+}
+
+.route-summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.route-summary-label {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.route-summary-value {
+    color: var(--green-dark);
+    font-size: 13px;
+    font-weight: 900;
+}
+
+.external-navigation-link {
+    display: none;
+    grid-column: 1 / -1;
+    justify-self: start;
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.external-navigation-link.is-visible {
+    display: inline-flex;
+}
+
+.map-loading-note {
+    position: absolute;
+    z-index: 450;
+    top: 12px;
+    right: 50%;
+    transform: translateX(50%);
+    max-width: calc(100% - 90px);
+    padding: 7px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .94);
+    color: var(--muted);
+    box-shadow: 0 6px 18px rgba(13, 70, 42, .14);
+    font-size: 10px;
+    font-weight: 800;
+    text-align: center;
+}
+
 .task-completion-content {
     min-width: 0;
 }
@@ -830,7 +893,50 @@ document.addEventListener("DOMContentLoaded", function () {
     </div>
 </section>
 <section class="task-section"><h2>بيانات المهمة</h2><div class="detail-grid"><div class="detail-item"><span class="detail-label">مرجع البلاغ</span><span class="detail-value"><bdi>{{ work_order.complaint.reference_number }}</bdi></span></div><div class="detail-item"><span class="detail-label">الأولوية</span><span class="detail-value">{{ work_order.complaint.get_priority_display }}</span></div><div class="detail-item"><span class="detail-label">تصنيف المشكلة</span><span class="detail-value">{{ work_order.complaint.category }}</span></div><div class="detail-item"><span class="detail-label">الحي</span><span class="detail-value">{{ work_order.complaint.neighborhood|default:"غير محدد" }}</span></div><div class="detail-item detail-item--wide"><span class="detail-label">العنوان</span><span class="detail-value">{{ work_order.complaint.address|default:"غير محدد" }}</span></div><div class="detail-item detail-item--wide"><span class="detail-label">وصف البلاغ</span><span class="detail-value">{{ work_order.complaint.description }}</span></div></div></section>
-<section class="task-section"><h2>الصورة والموقع</h2><div class="complaint-media"><div class="complaint-photo-card">{% if work_order.complaint.photo %}<img class="complaint-photo" src="{{ work_order.complaint.photo.url }}" alt="صورة المشكلة"><span class="media-label">صورة البلاغ</span>{% else %}<div class="no-photo">لم يرفق المواطن صورة مع هذا البلاغ.</div>{% endif %}</div><div class="task-map-card">{% if complaint_latitude and complaint_longitude %}<div id="task-map" aria-label="خريطة موقع البلاغ"></div><span class="media-label">خريطة المهمة</span>{% else %}<div class="no-location">لم يتم تحديد إحداثيات موقع المشكلة.</div>{% endif %}</div></div>{% if complaint_latitude and complaint_longitude %}<div class="map-legend" aria-label="دليل علامات الخريطة"><span class="legend-item"><span class="legend-dot legend-dot--problem"></span>البرتقالي: موقع المشكلة</span><span class="legend-item"><span class="legend-dot legend-dot--worker"></span>الأخضر: موقعي الحالي</span></div><div class="map-actions"><button id="track-worker-button" class="map-button" type="button">إظهار موقعي الحالي</button><a id="navigation-button" class="map-button map-button--primary" href="#" target="_blank" rel="noopener noreferrer">بدء الاتجاه إلى المشكلة</a></div><p id="location-message" class="location-message" aria-live="polite">علامة المشكلة ظاهرة بالبرتقالي. اضغط «إظهار موقعي الحالي» لإضافة العلامة الخضراء.</p>{% endif %}</section>
+<section class="task-section">
+    <h2>الصورة والموقع</h2>
+    <div class="complaint-media">
+        <div class="complaint-photo-card">
+            {% if work_order.complaint.photo %}
+            <img class="complaint-photo" src="{{ work_order.complaint.photo.url }}" alt="صورة المشكلة">
+            <span class="media-label">صورة البلاغ</span>
+            {% else %}
+            <div class="no-photo">لم يرفق المواطن صورة مع هذا البلاغ.</div>
+            {% endif %}
+        </div>
+        <div class="task-map-card">
+            {% if complaint_latitude and complaint_longitude %}
+            <div id="task-map" aria-label="خريطة موقع البلاغ"></div>
+            <span id="map-loading-note" class="map-loading-note">جارٍ تحميل الخريطة…</span>
+            <span class="media-label">خريطة المهمة</span>
+            {% else %}
+            <div class="no-location">لم يتم تحديد إحداثيات موقع المشكلة.</div>
+            {% endif %}
+        </div>
+    </div>
+    {% if complaint_latitude and complaint_longitude %}
+    <div class="map-legend" aria-label="دليل علامات الخريطة">
+        <span class="legend-item"><span class="legend-dot legend-dot--problem"></span>البرتقالي: موقع المشكلة</span>
+        <span class="legend-item"><span class="legend-dot legend-dot--worker"></span>الأخضر: موقعي الحالي</span>
+    </div>
+    <div class="map-actions">
+        <button id="track-worker-button" class="map-button" type="button">إظهار موقعي الحالي</button>
+        <button id="navigation-button" class="map-button map-button--primary" type="button">عرض المسار داخل التطبيق</button>
+    </div>
+    <div id="route-summary" class="route-summary" aria-live="polite">
+        <div class="route-summary-item">
+            <span class="route-summary-label">المسافة عبر الطرق</span>
+            <span id="route-distance" class="route-summary-value">—</span>
+        </div>
+        <div class="route-summary-item">
+            <span class="route-summary-label">المدة التقديرية</span>
+            <span id="route-duration" class="route-summary-value">—</span>
+        </div>
+        <a id="external-navigation-link" class="external-navigation-link" href="#" target="_blank" rel="noopener noreferrer">فتح المسار في تطبيق الخرائط كخيار احتياطي</a>
+    </div>
+    <p id="location-message" class="location-message" aria-live="polite">علامة المشكلة ظاهرة بالبرتقالي. اضغط «إظهار موقعي الحالي»، ثم اعرض المسار داخل التطبيق.</p>
+    {% endif %}
+</section>
 <section class="task-section"><h2>تعليمات البلدية</h2><div class="instructions-box">{{ work_order.instructions|default:"لا توجد تعليمات إضافية."|linebreaksbr }}</div></section>
 {% if work_order.status == "assigned" %}<section class="task-section"><h2>قبول المهمة</h2><form method="post" data-accept-task action="{% url 'field_worker_portal:accept_task' work_order.pk %}">{% csrf_token %}<button class="task-primary-button" type="submit">قبول المهمة</button></form></section>{% elif work_order.status == "accepted" %}<section class="task-section"><h2>بدء التنفيذ</h2><form method="post" action="{% url 'field_worker_portal:start_task' work_order.pk %}">{% csrf_token %}<button class="task-primary-button task-primary-button--start" type="submit">بدء تنفيذ المهمة</button></form></section>{% elif work_order.status == "in_progress" %}
 <section class="task-section task-completion-action">
@@ -851,4 +957,343 @@ document.addEventListener("DOMContentLoaded", function () {
 {% elif work_order.status == "completed" %}<section class="task-section"><h2>نتيجة الإنجاز</h2><p class="completion-notes">{{ work_order.completion_notes }}</p>{% if work_order.completion_photo %}<img class="completion-image" src="{{ work_order.completion_photo.url }}" alt="صورة إنجاز أمر العمل">{% endif %}</section>{% endif %}</div>
 {% endblock %}
 
-{% block extra_js %}{% if complaint_latitude and complaint_longitude %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script><script>document.addEventListener('DOMContentLoaded',function(){const lat=Number('{{ complaint_latitude|escapejs }}'),lng=Number('{{ complaint_longitude|escapejs }}'),el=document.getElementById('task-map'),track=document.getElementById('track-worker-button'),nav=document.getElementById('navigation-button'),msg=document.getElementById('location-message');if(!el||!Number.isFinite(lat)||!Number.isFinite(lng)||typeof L==='undefined')return;const target=[lat,lng],map=L.map('task-map').setView(target,16);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);const targetIcon=L.divIcon({className:'',html:'<div class="complaint-pin"><span>!</span></div>',iconSize:[34,34],iconAnchor:[17,30]}),workerIcon=L.divIcon({className:'',html:'<div class="worker-pin">●</div>',iconSize:[34,34],iconAnchor:[17,17]});const problemMarker=L.marker(target,{icon:targetIcon,title:'موقع المشكلة'}).addTo(map).bindPopup(`<strong>موقع المشكلة</strong><br>${lat.toFixed(6)}, ${lng.toFixed(6)}`);problemMarker.openPopup();let marker=null,circle=null,line=null,first=true;function directions(origin){const destination=`${lat.toFixed(7)},${lng.toFixed(7)}`;let url='https://www.google.com/maps/dir/?api=1';if(origin)url+=`&origin=${encodeURIComponent(origin)}`;url+=`&destination=${encodeURIComponent(destination)}&travelmode=driving`;return url}nav.href=directions();function message(text,error=false){msg.textContent=text;msg.classList.toggle('is-error',error)}function success(p){const here=[p.coords.latitude,p.coords.longitude],accuracy=p.coords.accuracy||0;if(!marker)marker=L.marker(here,{icon:workerIcon,title:'موقعي الحالي'}).addTo(map).bindPopup(`<strong>موقعي الحالي</strong><br>${here[0].toFixed(6)}, ${here[1].toFixed(6)}`);else{marker.setLatLng(here);marker.setPopupContent(`<strong>موقعي الحالي</strong><br>${here[0].toFixed(6)}, ${here[1].toFixed(6)}`)}if(!circle)circle=L.circle(here,{radius:accuracy,color:'#16824f',fillColor:'#8ed5ad',fillOpacity:.14,weight:1}).addTo(map);else{circle.setLatLng(here);circle.setRadius(accuracy)}if(!line)line=L.polyline([here,target],{color:'#16824f',weight:3,opacity:.75,dashArray:'8 9'}).addTo(map);else line.setLatLngs([here,target]);const origin=`${here[0].toFixed(7)},${here[1].toFixed(7)}`;nav.href=directions(origin);if(first){map.fitBounds(L.latLngBounds([here,target]),{padding:[45,45],maxZoom:17});marker.openPopup();first=false}message(`الأخضر هو موقعك، والبرتقالي هو موقع المشكلة. دقة GPS تقارب ${Math.round(accuracy)} مترًا.`);track.textContent='تحديث موقعي';track.disabled=false}function fail(e){const texts={1:'تم رفض إذن الموقع. اسمح باستخدام GPS من إعدادات المتصفح.',2:'موقع الجهاز غير متاح. تأكد من تشغيل GPS.',3:'استغرق تحديد الموقع وقتًا طويلًا. حاول مجددًا.'};message(texts[e.code]||'تعذر تحديد موقعك الحالي.',true);track.disabled=false;track.textContent='إعادة محاولة تحديد موقعي'}track.addEventListener('click',function(){if(!navigator.geolocation){message('هذا المتصفح لا يدعم تحديد الموقع.',true);return}track.disabled=true;track.textContent='جارٍ تحديد موقعك…';navigator.geolocation.getCurrentPosition(success,fail,{enableHighAccuracy:true,maximumAge:3000,timeout:15000})});setTimeout(()=>map.invalidateSize(),250)});</script>{% endif %}{% endblock %}
+{% block extra_js %}
+{% if complaint_latitude and complaint_longitude %}
+{{ maptiler_api_key|default:""|json_script:"worker-maptiler-key" }}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const latitude = Number("{{ complaint_latitude|escapejs }}");
+    const longitude = Number("{{ complaint_longitude|escapejs }}");
+    const mapElement = document.getElementById("task-map");
+    const locateButton = document.getElementById("track-worker-button");
+    const routeButton = document.getElementById("navigation-button");
+    const messageElement = document.getElementById("location-message");
+    const loadingNote = document.getElementById("map-loading-note");
+    const routeSummary = document.getElementById("route-summary");
+    const distanceElement = document.getElementById("route-distance");
+    const durationElement = document.getElementById("route-duration");
+    const externalLink = document.getElementById("external-navigation-link");
+    const keyElement = document.getElementById("worker-maptiler-key");
+
+    if (
+        !mapElement ||
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        typeof L === "undefined"
+    ) {
+        return;
+    }
+
+    const target = [latitude, longitude];
+    const map = L.map("task-map", { zoomControl: true }).setView(target, 16);
+    let baseLayer = null;
+    let tileErrors = 0;
+    let maptilerKey = "";
+
+    try {
+        maptilerKey = keyElement ? JSON.parse(keyElement.textContent) : "";
+    } catch (error) {
+        maptilerKey = "";
+    }
+
+    function setLoadingNote(text, isError) {
+        if (!loadingNote) {
+            return;
+        }
+        if (!text) {
+            loadingNote.hidden = true;
+            return;
+        }
+        loadingNote.hidden = false;
+        loadingNote.textContent = text;
+        loadingNote.style.color = isError ? "#b42335" : "";
+    }
+
+    function attachLayer(url, options) {
+        if (baseLayer) {
+            map.removeLayer(baseLayer);
+        }
+        tileErrors = 0;
+        baseLayer = L.tileLayer(url, options).addTo(map);
+        baseLayer.on("load", function () {
+            setLoadingNote("");
+        });
+        baseLayer.on("tileerror", function () {
+            tileErrors += 1;
+            if (tileErrors >= 4) {
+                setLoadingNote("تعذر تحميل الخريطة. تحقق من صلاحية مفتاح MapTiler واتصال الإنترنت.", true);
+            }
+        });
+    }
+
+    if (maptilerKey) {
+        attachLayer(
+            "https://api.maptiler.com/maps/streets-v4/{z}/{x}/{y}.png?key=" +
+            encodeURIComponent(maptilerKey),
+            {
+                tileSize: 512,
+                zoomOffset: -1,
+                minZoom: 1,
+                maxZoom: 20,
+                crossOrigin: true,
+                attribution:
+                    '&copy; <a href="https://www.maptiler.com/copyright/" target="_blank">MapTiler</a> ' +
+                    '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>',
+            }
+        );
+    } else {
+        setLoadingNote("لم يتم إعداد مفتاح MapTiler في إعدادات النظام.", true);
+    }
+
+    const targetIcon = L.divIcon({
+        className: "",
+        html: '<div class="complaint-pin"><span>!</span></div>',
+        iconSize: [34, 34],
+        iconAnchor: [17, 30],
+    });
+    const workerIcon = L.divIcon({
+        className: "",
+        html: '<div class="worker-pin">●</div>',
+        iconSize: [34, 34],
+        iconAnchor: [17, 17],
+    });
+
+    const problemMarker = L.marker(target, {
+        icon: targetIcon,
+        title: "موقع المشكلة",
+    })
+        .addTo(map)
+        .bindPopup(
+            "<strong>موقع المشكلة</strong><br>" +
+            latitude.toFixed(6) +
+            ", " +
+            longitude.toFixed(6)
+        );
+    problemMarker.openPopup();
+
+    let workerMarker = null;
+    let accuracyCircle = null;
+    let workerPosition = null;
+    let routeLayer = null;
+    let manualSelectionEnabled = false;
+
+    function showMessage(text, isError) {
+        messageElement.textContent = text;
+        messageElement.classList.toggle("is-error", Boolean(isError));
+    }
+
+    function externalDirectionsUrl(origin) {
+        const destination = latitude.toFixed(7) + "," + longitude.toFixed(7);
+        let url = "https://www.google.com/maps/dir/?api=1";
+        if (origin) {
+            url += "&origin=" + encodeURIComponent(origin);
+        }
+        return (
+            url +
+            "&destination=" +
+            encodeURIComponent(destination) +
+            "&travelmode=driving"
+        );
+    }
+
+    function updateWorkerPosition(position, accuracy, isManual) {
+        workerPosition = position;
+        const popupText =
+            "<strong>موقعي الحالي</strong><br>" +
+            position[0].toFixed(6) +
+            ", " +
+            position[1].toFixed(6);
+
+        if (!workerMarker) {
+            workerMarker = L.marker(position, {
+                icon: workerIcon,
+                title: "موقعي الحالي",
+            }).addTo(map).bindPopup(popupText);
+        } else {
+            workerMarker.setLatLng(position).setPopupContent(popupText);
+        }
+
+        if (!isManual && accuracy > 0) {
+            if (!accuracyCircle) {
+                accuracyCircle = L.circle(position, {
+                    radius: accuracy,
+                    color: "#16824f",
+                    fillColor: "#8ed5ad",
+                    fillOpacity: 0.14,
+                    weight: 1,
+                }).addTo(map);
+            } else {
+                accuracyCircle.setLatLng(position).setRadius(accuracy);
+            }
+        } else if (accuracyCircle) {
+            map.removeLayer(accuracyCircle);
+            accuracyCircle = null;
+        }
+
+        externalLink.href = externalDirectionsUrl(
+            position[0].toFixed(7) + "," + position[1].toFixed(7)
+        );
+        map.fitBounds(L.latLngBounds([position, target]), {
+            padding: [40, 40],
+            maxZoom: 17,
+        });
+        workerMarker.openPopup();
+        locateButton.disabled = false;
+        locateButton.textContent = "تحديث موقعي";
+        manualSelectionEnabled = false;
+
+        if (isManual) {
+            showMessage("تم تحديد موقع البداية يدويًا. اضغط «عرض المسار داخل التطبيق».");
+        } else {
+            showMessage(
+                "تم تحديد موقعك بدقة تقارب " +
+                Math.round(accuracy) +
+                " مترًا. يمكنك الآن عرض المسار."
+            );
+        }
+    }
+
+    function requestCurrentLocation(drawRouteAfterward) {
+        if (!navigator.geolocation) {
+            manualSelectionEnabled = true;
+            showMessage("هذا المتصفح لا يدعم تحديد الموقع. اضغط على الخريطة لتحديد موقع البداية يدويًا.", true);
+            return;
+        }
+
+        locateButton.disabled = true;
+        locateButton.textContent = "جارٍ تحديد موقعك…";
+        navigator.geolocation.getCurrentPosition(
+            function (result) {
+                updateWorkerPosition(
+                    [result.coords.latitude, result.coords.longitude],
+                    result.coords.accuracy || 0,
+                    false
+                );
+                if (drawRouteAfterward) {
+                    drawRoute();
+                }
+            },
+            function (error) {
+                const messages = {
+                    1: "تم رفض إذن الموقع. اسمح باستخدام GPS، أو اضغط على الخريطة لتحديد موقع البداية يدويًا.",
+                    2: "موقع الجهاز غير متاح. شغّل GPS، أو اضغط على الخريطة لتحديد موقع البداية يدويًا.",
+                    3: "استغرق تحديد الموقع وقتًا طويلًا. حاول مجددًا أو حدد موقعك على الخريطة.",
+                };
+                manualSelectionEnabled = true;
+                showMessage(messages[error.code] || "تعذر تحديد موقعك. اضغط على الخريطة لتحديد موقع البداية يدويًا.", true);
+                locateButton.disabled = false;
+                locateButton.textContent = "إعادة محاولة تحديد موقعي";
+            },
+            {
+                enableHighAccuracy: true,
+                maximumAge: 3000,
+                timeout: 15000,
+            }
+        );
+    }
+
+    function formatDistance(meters) {
+        if (meters < 1000) {
+            return Math.round(meters) + " متر";
+        }
+        return (meters / 1000).toFixed(1) + " كم";
+    }
+
+    function formatDuration(seconds) {
+        const minutes = Math.max(1, Math.round(seconds / 60));
+        if (minutes < 60) {
+            return minutes + " دقيقة";
+        }
+        const hours = Math.floor(minutes / 60);
+        const remainingMinutes = minutes % 60;
+        return hours + " ساعة" + (remainingMinutes ? " و" + remainingMinutes + " دقيقة" : "");
+    }
+
+    async function drawRoute() {
+        if (!workerPosition) {
+            requestCurrentLocation(true);
+            return;
+        }
+
+        routeButton.disabled = true;
+        routeButton.textContent = "جارٍ حساب المسار…";
+        externalLink.classList.remove("is-visible");
+        showMessage("جارٍ حساب أفضل مسار متاح عبر شبكة الطرق…");
+
+        const routeUrl =
+            "https://router.project-osrm.org/route/v1/driving/" +
+            workerPosition[1] +
+            "," +
+            workerPosition[0] +
+            ";" +
+            longitude +
+            "," +
+            latitude +
+            "?overview=full&geometries=geojson&steps=true";
+
+        try {
+            const response = await fetch(routeUrl, {
+                headers: { Accept: "application/json" },
+            });
+            if (!response.ok) {
+                throw new Error("Routing service unavailable");
+            }
+            const data = await response.json();
+            const route = data.routes && data.routes[0];
+            if (!route || !route.geometry) {
+                throw new Error("No route found");
+            }
+
+            if (routeLayer) {
+                map.removeLayer(routeLayer);
+            }
+            routeLayer = L.geoJSON(route.geometry, {
+                style: {
+                    color: "#16824f",
+                    weight: 6,
+                    opacity: 0.9,
+                    lineCap: "round",
+                    lineJoin: "round",
+                },
+            }).addTo(map);
+            map.fitBounds(routeLayer.getBounds(), {
+                padding: [42, 42],
+                maxZoom: 17,
+            });
+
+            distanceElement.textContent = formatDistance(route.distance);
+            durationElement.textContent = formatDuration(route.duration);
+            routeSummary.classList.add("is-visible");
+            showMessage("تم عرض المسار داخل التطبيق. الوقت والمسافة تقديريان ويتغيران بحسب حالة الطرق.");
+        } catch (error) {
+            routeSummary.classList.add("is-visible");
+            distanceElement.textContent = "تعذر الحساب";
+            durationElement.textContent = "غير متاحة";
+            externalLink.classList.add("is-visible");
+            showMessage("تعذر حساب المسار داخل التطبيق حاليًا. يمكنك استخدام رابط الخرائط الاحتياطي.", true);
+        } finally {
+            routeButton.disabled = false;
+            routeButton.textContent = "تحديث المسار داخل التطبيق";
+        }
+    }
+
+    locateButton.addEventListener("click", function () {
+        requestCurrentLocation(false);
+    });
+    routeButton.addEventListener("click", drawRoute);
+    map.on("click", function (event) {
+        if (!manualSelectionEnabled) {
+            return;
+        }
+        updateWorkerPosition([event.latlng.lat, event.latlng.lng], 0, true);
+    });
+
+    externalLink.href = externalDirectionsUrl();
+    setTimeout(function () {
+        map.invalidateSize();
+    }, 250);
+});
+</script>
+{% endif %}
+{% endblock %}

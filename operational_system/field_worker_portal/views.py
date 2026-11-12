@@ -1,4 +1,5 @@
 ﻿from django.contrib import messages
+from django.conf import settings
 from django.contrib.auth import (
     authenticate,
     login,
@@ -65,7 +66,7 @@ def worker_login(request):
         if not username or not password:
             messages.error(
                 request,
-                "Ø£Ø¯Ø®Ù„ Ø§Ø³Ù… Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù… ÙˆÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±.",
+                "أدخل اسم المستخدم وكلمة المرور.",
             )
 
         else:
@@ -78,19 +79,19 @@ def worker_login(request):
             if user is None:
                 messages.error(
                     request,
-                    "Ø§Ø³Ù… Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù… Ø£Ùˆ ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± ØºÙŠØ± ØµØ­ÙŠØ­Ø©.",
+                    "اسم المستخدم أو كلمة المرور غير صحيحة.",
                 )
 
             elif not user.is_active:
                 messages.error(
                     request,
-                    "Ù‡Ø°Ø§ Ø§Ù„Ø­Ø³Ø§Ø¨ ØºÙŠØ± Ù†Ø´Ø·. Ø±Ø§Ø¬Ø¹ Ù…Ø¯ÙŠØ± Ø§Ù„Ø¨Ù„Ø¯ÙŠØ©.",
+                    "هذا الحساب غير نشط. راجع مدير البلدية.",
                 )
 
             elif user.role != "field_worker":
                 messages.error(
                     request,
-                    "Ù‡Ø°Ø§ Ø§Ù„Ø­Ø³Ø§Ø¨ ØºÙŠØ± Ù…ØµØ±Ø­ Ù„Ù‡ Ø¨Ø¯Ø®ÙˆÙ„ Ø¨ÙˆØ§Ø¨Ø© Ø§Ù„Ø¹Ø§Ù…Ù„.",
+                    "هذا الحساب غير مصرح له بدخول بوابة العامل.",
                 )
 
             else:
@@ -182,7 +183,7 @@ def build_dashboard_context(request, tasks_page=False):
 
     else:
         if tasks_page:
-            # ÙÙŠ ØµÙØ­Ø© Ø§Ù„Ù…Ù‡Ø§Ù… ÙŠØ¸Ù‡Ø± Ø§Ù„ÙƒÙ„ØŒ Ø¨Ù…Ø§ ÙÙŠÙ‡ Ø§Ù„Ù…Ù‡Ø§Ù… Ø§Ù„Ù…ÙƒØªÙ…Ù„Ø©
+            # في صفحة المهام يظهر الكل، بما فيه المهام المكتملة
             visible_orders = visible_orders.filter(
                 status__in=[
                     WorkOrder.Status.ASSIGNED,
@@ -192,7 +193,7 @@ def build_dashboard_context(request, tasks_page=False):
                 ],
             )
         else:
-            # ÙÙŠ Ø§Ù„Ø±Ø¦ÙŠØ³ÙŠØ© ØªØ¸Ù‡Ø± Ø§Ù„Ù…Ù‡Ø§Ù… Ø§Ù„Ø­Ø§Ù„ÙŠØ© ÙÙ‚Ø·
+            # في الرئيسية تظهر المهام الحالية فقط
             visible_orders = visible_orders.filter(
                 Q(status=WorkOrder.Status.ASSIGNED)
                 | Q(status=WorkOrder.Status.ACCEPTED)
@@ -350,7 +351,14 @@ def build_task_detail_context(
         "completion_form": completion_form,
         "complaint_latitude": complaint_latitude,
         "complaint_longitude": complaint_longitude,
+        "maptiler_api_key": getattr(
+            settings,
+            "MAPTILER_API_KEY",
+            "",
+        ),
     }
+
+
 @field_worker_required
 def task_detail(request, order_id):
     work_order = get_object_or_404(
@@ -382,7 +390,7 @@ def accept_task(request, order_id):
     if work_order.status != WorkOrder.Status.ASSIGNED:
         messages.error(
             request,
-            "Ù„Ø§ ÙŠÙ…ÙƒÙ† Ù‚Ø¨ÙˆÙ„ Ù‡Ø°Ù‡ Ø§Ù„Ù…Ù‡Ù…Ø© ÙÙŠ Ø­Ø§Ù„ØªÙ‡Ø§ Ø§Ù„Ø­Ø§Ù„ÙŠØ©.",
+            "لا يمكن قبول هذه المهمة في حالتها الحالية.",
         )
     else:
         work_order.status = WorkOrder.Status.ACCEPTED
@@ -390,7 +398,7 @@ def accept_task(request, order_id):
 
         messages.success(
             request,
-            "ØªÙ… Ù‚Ø¨ÙˆÙ„ Ø§Ù„Ù…Ù‡Ù…Ø© Ø¨Ù†Ø¬Ø§Ø­.",
+            "تم قبول المهمة بنجاح.",
         )
 
     return redirect(
@@ -411,7 +419,7 @@ def start_task(request, order_id):
     if work_order.status != WorkOrder.Status.ACCEPTED:
         messages.error(
             request,
-            "ÙŠØ¬Ø¨ Ù‚Ø¨ÙˆÙ„ Ø§Ù„Ù…Ù‡Ù…Ø© Ù‚Ø¨Ù„ Ø¨Ø¯Ø¡ Ø§Ù„ØªÙ†ÙÙŠØ°.",
+            "يجب قبول المهمة قبل بدء التنفيذ.",
         )
     else:
         work_order.status = WorkOrder.Status.IN_PROGRESS
@@ -419,7 +427,7 @@ def start_task(request, order_id):
 
         messages.success(
             request,
-            "ØªÙ… Ø¨Ø¯Ø¡ ØªÙ†ÙÙŠØ° Ø§Ù„Ù…Ù‡Ù…Ø©.",
+            "تم بدء تنفيذ المهمة.",
         )
 
     return redirect(
@@ -499,7 +507,7 @@ def complete_task(request, order_id):
     if work_order.status != WorkOrder.Status.IN_PROGRESS:
         messages.error(
             request,
-            "Ù„Ø§ ÙŠÙ…ÙƒÙ† ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¥Ù†Ø¬Ø§Ø² Ù‚Ø¨Ù„ Ø¨Ø¯Ø¡ ØªÙ†ÙÙŠØ° Ø§Ù„Ù…Ù‡Ù…Ø©.",
+            "لا يمكن تسجيل الإنجاز قبل بدء تنفيذ المهمة.",
         )
 
         return redirect(
@@ -529,7 +537,7 @@ def complete_task(request, order_id):
 
             messages.success(
                 request,
-                "ØªÙ… ØªØ³Ø¬ÙŠÙ„ Ø¥Ù†Ø¬Ø§Ø² Ø§Ù„Ù…Ù‡Ù…Ø© Ø¨Ù†Ø¬Ø§Ø­.",
+                "تم تسجيل إنجاز المهمة بنجاح.",
             )
 
             return redirect(
@@ -587,7 +595,7 @@ def account(request):
 
             messages.success(
                 request,
-                "ØªÙ… ØªØ­Ø¯ÙŠØ« Ø§Ù„ØµÙˆØ±Ø© Ø§Ù„Ø´Ø®ØµÙŠØ© Ø¨Ù†Ø¬Ø§Ø­.",
+                "تم تحديث الصورة الشخصية بنجاح.",
             )
 
             return redirect(
@@ -596,7 +604,7 @@ def account(request):
 
         messages.error(
             request,
-            "ØªØ¹Ø°Ø± ØªØ­Ø¯ÙŠØ« Ø§Ù„ØµÙˆØ±Ø©. ØªØ£ÙƒØ¯ Ù…Ù† Ø§Ø®ØªÙŠØ§Ø± ØµÙˆØ±Ø© ØµØ­ÙŠØ­Ø©.",
+            "تعذر تحديث الصورة. تأكد من اختيار صورة صحيحة.",
         )
 
     else:
@@ -635,7 +643,7 @@ def worker_logout(request):
 
     messages.success(
         request,
-        "ØªÙ… ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø®Ø±ÙˆØ¬ Ø¨Ù†Ø¬Ø§Ø­.",
+        "تم تسجيل الخروج بنجاح.",
     )
 
     return redirect(
