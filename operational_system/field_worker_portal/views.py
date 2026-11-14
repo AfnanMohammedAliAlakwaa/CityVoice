@@ -16,6 +16,7 @@ from django.views.decorators.http import (
     require_POST,
 )
 
+from assets.models import MunicipalAsset
 from maintenance.models import WorkOrder
 
 from .decorators import field_worker_required
@@ -366,6 +367,7 @@ def task_detail(request, order_id):
             "complaint",
             "complaint__service",
             "complaint__category",
+            "complaint__asset",
             "assigned_by",
         ),
         pk=order_id,
@@ -411,7 +413,10 @@ def accept_task(request, order_id):
 @require_POST
 def start_task(request, order_id):
     work_order = get_object_or_404(
-        WorkOrder,
+        WorkOrder.objects.select_related(
+            "complaint",
+            "complaint__asset",
+        ),
         pk=order_id,
         assigned_to=request.user,
     )
@@ -422,8 +427,22 @@ def start_task(request, order_id):
             "يجب قبول المهمة قبل بدء التنفيذ.",
         )
     else:
-        work_order.status = WorkOrder.Status.IN_PROGRESS
-        work_order.save()
+        with transaction.atomic():
+            work_order.status = WorkOrder.Status.IN_PROGRESS
+            work_order.save()
+
+            asset = work_order.complaint.asset
+
+            if asset is not None:
+                asset.status = (
+                    MunicipalAsset.Status.UNDER_MAINTENANCE
+                )
+                asset.save(
+                    update_fields=[
+                        "status",
+                        "updated_at",
+                    ]
+                )
 
         messages.success(
             request,
@@ -511,9 +530,9 @@ def complete_task(request, order_id):
         )
 
         return redirect(
-            "field_worker_portal:completion_success",
-                order_id=completed_order.pk,
-            )
+            "field_worker_portal:task_detail",
+            order_id=work_order.pk,
+        )
 
     if request.method == "POST":
         completion_form = WorkOrderCompletionForm(
@@ -535,10 +554,68 @@ def complete_task(request, order_id):
                 completed_order.completed_at = timezone.now()
                 completed_order.save()
 
-            messages.success(
-                request,
-                "تم تسجيل إنجاز المهمة بنجاح.",
-            )
+                asset = completed_order.complaint.asset
+
+                if asset is not None:
+                    asset.condition = (
+                        completed_order.asset_condition_after
+                    )
+                    asset_update_fields = [
+                        "status",
+                        "condition",
+                        "updated_at",
+                    ]
+
+                    if (
+                        completed_order.completion_result
+                        == WorkOrder.CompletionResult.REPAIRED
+                    ):
+                        asset.status = (
+                            MunicipalAsset.Status.OPERATIONAL
+                        )
+                        asset.last_maintenance_date = (
+                            timezone.localdate()
+                        )
+                        asset_update_fields.append(
+                            "last_maintenance_date"
+                        )
+
+                    elif (
+                        completed_order.completion_result
+                        == WorkOrder.CompletionResult.PARTIALLY_REPAIRED
+                    ):
+                        asset.status = (
+                            MunicipalAsset.Status.NEEDS_MAINTENANCE
+                        )
+                        asset.last_maintenance_date = (
+                            timezone.localdate()
+                        )
+                        asset_update_fields.append(
+                            "last_maintenance_date"
+                        )
+
+                    else:
+                        asset.status = (
+                            MunicipalAsset.Status.OUT_OF_SERVICE
+                        )
+
+                    asset.save(
+                        update_fields=asset_update_fields
+                    )
+
+            if (
+                completed_order.completion_result
+                == WorkOrder.CompletionResult.REPAIRED
+            ):
+                success_message = (
+                    "تم تسجيل إنجاز المهمة وتحديث الأصل بنجاح."
+                )
+            else:
+                success_message = (
+                    "تم تسجيل نتيجة المهمة وإعادة البلاغ للمتابعة."
+                )
+
+            messages.success(request, success_message)
 
             return redirect(
                 "field_worker_portal:completion_success",
@@ -649,3 +726,6 @@ def worker_logout(request):
     return redirect(
         "field_worker_portal:login"
     )
+
+
+

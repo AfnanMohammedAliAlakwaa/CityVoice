@@ -18,34 +18,24 @@ class AssetType(models.Model):
         on_delete=models.PROTECT,
         related_name="asset_types",
     )
-
     name_ar = models.CharField(
         max_length=100,
         verbose_name="نوع الأصل",
     )
-
     name_en = models.CharField(
         max_length=100,
         blank=True,
         verbose_name="الاسم بالإنجليزية",
     )
-
     is_active = models.BooleanField(
         default=True,
         verbose_name="نشط",
     )
-
-    created_at = models.DateTimeField(
-        auto_now_add=True,
-    )
-
-    updated_at = models.DateTimeField(
-        auto_now=True,
-    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["service", "name_ar"]
-
         constraints = [
             models.UniqueConstraint(
                 fields=["service", "name_ar"],
@@ -63,9 +53,7 @@ class AssetCodeSequence(models.Model):
         on_delete=models.PROTECT,
         related_name="asset_code_sequence",
     )
-    last_number = models.PositiveBigIntegerField(
-        default=0,
-    )
+    last_number = models.PositiveBigIntegerField(default=0)
 
     class Meta:
         verbose_name = "تسلسل رموز الأصول"
@@ -104,26 +92,22 @@ class MunicipalAsset(models.Model):
         unique=True,
         verbose_name="رمز الأصل",
     )
-
     asset_type = models.ForeignKey(
         AssetType,
         on_delete=models.PROTECT,
         related_name="assets",
         verbose_name="نوع الأصل",
     )
-
     name_ar = models.CharField(
         max_length=150,
         blank=True,
         verbose_name="اسم الأصل",
     )
-
     name_en = models.CharField(
         max_length=150,
         blank=True,
         verbose_name="الاسم بالإنجليزية",
     )
-
     neighborhood = models.ForeignKey(
         "locations.Neighborhood",
         on_delete=models.PROTECT,
@@ -132,54 +116,49 @@ class MunicipalAsset(models.Model):
         blank=True,
         verbose_name="الحي",
     )
-
     address = models.CharField(
         max_length=255,
         blank=True,
         verbose_name="العنوان",
     )
-
+    location_reference = models.OneToOneField(
+        "locations.LocationReference",
+        on_delete=models.PROTECT,
+        related_name="municipal_asset",
+        null=True,
+        blank=True,
+        verbose_name="المرجع المكاني",
+    )
     location = models.PointField(
         srid=4326,
         verbose_name="الموقع",
     )
-
     status = models.CharField(
         max_length=30,
         choices=Status.choices,
         default=Status.UNKNOWN,
     )
-
     condition = models.CharField(
         max_length=20,
         choices=Condition.choices,
         default=Condition.UNKNOWN,
     )
-
     installation_date = models.DateField(
         null=True,
         blank=True,
         verbose_name="تاريخ التركيب",
     )
-
     last_maintenance_date = models.DateField(
         null=True,
         blank=True,
         verbose_name="تاريخ آخر صيانة",
     )
-
     notes = models.TextField(
         blank=True,
         verbose_name="ملاحظات",
     )
-
-    created_at = models.DateTimeField(
-        auto_now_add=True,
-    )
-
-    updated_at = models.DateTimeField(
-        auto_now=True,
-    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["asset_code"]
@@ -225,10 +204,7 @@ class MunicipalAsset(models.Model):
                 )
 
             sequence.last_number += 1
-            sequence.save(
-                update_fields=["last_number"]
-            )
-
+            sequence.save(update_fields=["last_number"])
             self.asset_code = (
                 f"{prefix}-{sequence.last_number:04d}"
             )
@@ -246,7 +222,6 @@ class MunicipalAsset(models.Model):
             re.IGNORECASE,
         )
         largest_number = 0
-
         existing_codes = (
             cls.objects
             .filter(

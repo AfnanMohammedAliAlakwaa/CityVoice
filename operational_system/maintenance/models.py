@@ -12,6 +12,20 @@ class WorkOrder(models.Model):
         COMPLETED = "completed", "مكتمل"
         CANCELLED = "cancelled", "ملغي"
 
+    class CompletionResult(models.TextChoices):
+        REPAIRED = "repaired", "تم الإصلاح بالكامل"
+        PARTIALLY_REPAIRED = (
+            "partially_repaired",
+            "تم الإصلاح جزئيًا",
+        )
+        NOT_REPAIRED = "not_repaired", "تعذر الإصلاح"
+
+    class AssetConditionAfter(models.TextChoices):
+        GOOD = "good", "جيدة"
+        FAIR = "fair", "مقبولة"
+        POOR = "poor", "سيئة"
+        CRITICAL = "critical", "حرجة"
+
     complaint = models.OneToOneField(
         "complaints.Complaint",
         on_delete=models.CASCADE,
@@ -79,6 +93,20 @@ class WorkOrder(models.Model):
         verbose_name="تاريخ إكمال المهمة",
     )
 
+    completion_result = models.CharField(
+        max_length=30,
+        choices=CompletionResult.choices,
+        blank=True,
+        verbose_name="نتيجة الصيانة",
+    )
+
+    asset_condition_after = models.CharField(
+        max_length=20,
+        choices=AssetConditionAfter.choices,
+        blank=True,
+        verbose_name="الحالة الفنية بعد الصيانة",
+    )
+
     completion_notes = models.TextField(
         blank=True,
         verbose_name="ملاحظات الإنجاز",
@@ -134,18 +162,26 @@ class WorkOrder(models.Model):
                 }
             )
 
-        if (
-            self.status == self.Status.COMPLETED
-            and not self.completion_notes.strip()
-        ):
-            raise ValidationError(
-                {
-                    "completion_notes": (
-                        "أضف ملاحظات الإنجاز قبل "
-                        "إكمال أمر العمل."
-                    )
-                }
-            )
+        if self.status == self.Status.COMPLETED:
+            completion_errors = {}
+
+            if not self.completion_notes.strip():
+                completion_errors["completion_notes"] = (
+                    "أضف ملاحظات الإنجاز قبل إكمال أمر العمل."
+                )
+
+            if not self.completion_result:
+                completion_errors["completion_result"] = (
+                    "حدد نتيجة الصيانة قبل إكمال أمر العمل."
+                )
+
+            if not self.asset_condition_after:
+                completion_errors["asset_condition_after"] = (
+                    "حدد الحالة الفنية بعد الصيانة."
+                )
+
+            if completion_errors:
+                raise ValidationError(completion_errors)
 
     def save(self, *args, **kwargs):
         now = timezone.now()
@@ -182,7 +218,15 @@ class WorkOrder(models.Model):
             complaint_status = "in_progress"
 
         elif self.status == self.Status.COMPLETED:
-            complaint_status = "resolved"
+            if self.completion_result in {
+                self.CompletionResult.PARTIALLY_REPAIRED,
+                self.CompletionResult.NOT_REPAIRED,
+            }:
+                complaint_status = "under_review"
+            else:
+                # يحافظ أيضًا على سلوك السجلات القديمة المكتملة
+                # التي لا تحتوي على نتيجة صيانة محفوظة.
+                complaint_status = "resolved"
 
         if (
             complaint_status
@@ -292,3 +336,6 @@ class WorkOrderAssignmentHistory(models.Model):
         verbose_name_plural = (
             "سجل إعادة إسناد أوامر العمل"
         )
+
+
+

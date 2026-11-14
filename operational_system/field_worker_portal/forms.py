@@ -1,4 +1,5 @@
 from django import forms
+
 from accounts.models import User
 from maintenance.models import WorkOrder
 
@@ -8,16 +9,32 @@ class WorkOrderCompletionForm(forms.ModelForm):
         model = WorkOrder
 
         fields = [
+            "completion_result",
+            "asset_condition_after",
             "completion_notes",
             "completion_photo",
         ]
 
         labels = {
+            "completion_result": "نتيجة الصيانة",
+            "asset_condition_after": (
+                "الحالة الفنية بعد الصيانة"
+            ),
             "completion_notes": "ملاحظات الإنجاز",
             "completion_photo": "صورة بعد الإنجاز",
         }
 
         widgets = {
+            "completion_result": forms.Select(
+                attrs={
+                    "class": "task-input",
+                }
+            ),
+            "asset_condition_after": forms.Select(
+                attrs={
+                    "class": "task-input",
+                }
+            ),
             "completion_notes": forms.Textarea(
                 attrs={
                     "class": "task-input",
@@ -38,18 +55,30 @@ class WorkOrderCompletionForm(forms.ModelForm):
         }
 
         error_messages = {
+            "completion_result": {
+                "required": "حدد نتيجة الصيانة.",
+            },
+            "asset_condition_after": {
+                "required": (
+                    "حدد الحالة الفنية بعد الصيانة."
+                ),
+            },
             "completion_notes": {
                 "required": "أضف ملاحظات الإنجاز.",
             },
             "completion_photo": {
                 "required": "أرفق صورة توضح نتيجة العمل.",
-                "invalid_image": "الملف المحدد ليس صورة صالحة.",
+                "invalid_image": (
+                    "الملف المحدد ليس صورة صالحة."
+                ),
             },
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+        self.fields["completion_result"].required = True
+        self.fields["asset_condition_after"].required = True
         self.fields["completion_notes"].required = True
         self.fields["completion_photo"].required = True
 
@@ -82,6 +111,8 @@ class WorkOrderCompletionForm(forms.ModelForm):
             )
 
         return photo
+
+
 class WorkerAvatarForm(forms.ModelForm):
     class Meta:
         model = User
@@ -105,3 +136,6 @@ class WorkerAvatarForm(forms.ModelForm):
             )
 
         return avatar
+
+
+

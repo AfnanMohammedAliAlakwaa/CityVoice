@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta
 from io import BytesIO
 
@@ -269,6 +270,159 @@ def services_assets(request):
             "editing_asset": editing_asset,
             "excel_form": AssetExcelUploadForm(),
         },
+    )
+
+
+@municipal_required
+@require_GET
+def asset_map_data(request):
+    assets = (
+        MunicipalAsset.objects
+        .filter(
+            location__isnull=False,
+            location_reference__isnull=True,
+        )
+        .select_related(
+            "asset_type",
+            "asset_type__service",
+            "neighborhood",
+        )
+        .order_by("asset_code")
+    )
+
+    can_edit = request.user.is_staff
+    asset_items = []
+
+    for asset in assets:
+        location = asset.location
+
+        if location is None:
+            continue
+
+        asset_items.append(
+            {
+                "id": asset.pk,
+                "code": asset.asset_code,
+                "name": asset.name_ar or "غير مضاف",
+                "asset_type": asset.asset_type.name_ar,
+                "service_id": asset.asset_type.service_id,
+                "service": asset.asset_type.service.name_ar,
+                "neighborhood": (
+                    asset.neighborhood.name_ar
+                    if asset.neighborhood
+                    else "حي غير محدد"
+                ),
+                "address": asset.address or "لا يوجد عنوان",
+                "latitude": location.y,
+                "longitude": location.x,
+                "status": asset.status,
+                "status_label": asset.get_status_display(),
+                "condition": asset.condition,
+                "condition_label": asset.get_condition_display(),
+                "edit_url": (
+                    f"{reverse('municipal_portal:services_assets')}"
+                    f"?edit={asset.pk}#asset-create-panel"
+                    if can_edit
+                    else ""
+                ),
+            }
+        )
+
+    road_references = (
+        LocationReference.objects
+        .filter(
+            reference_type=LocationReference.ReferenceType.ROAD,
+            is_active=True,
+            geometry__isnull=False,
+        )
+        .prefetch_related("neighborhoods")
+        .order_by("name_ar", "pk")
+    )
+    road_assets_by_reference = {
+        asset.location_reference_id: asset
+        for asset in (
+            MunicipalAsset.objects
+            .filter(location_reference__isnull=False)
+            .select_related("location_reference")
+        )
+    }
+    road_items = []
+
+    for reference in road_references:
+        geometry = reference.geometry
+        road_asset = road_assets_by_reference.get(reference.pk)
+
+        if geometry is None:
+            continue
+
+        if geometry.srid != 4326:
+            geometry = geometry.clone()
+            geometry.transform(4326)
+
+        if geometry.geom_type not in {
+            "LineString",
+            "MultiLineString",
+        }:
+            continue
+
+        road_items.append(
+            {
+                "id": reference.pk,
+                "name": reference.name_ar,
+                "is_named": (
+                    reference.name_ar != "طريق غير مسمى"
+                ),
+                "source_class": reference.source_class,
+                "asset_code": (
+                    road_asset.asset_code if road_asset else ""
+                ),
+                "status": (
+                    road_asset.status if road_asset else ""
+                ),
+                "status_label": (
+                    road_asset.get_status_display()
+                    if road_asset
+                    else "غير محدد"
+                ),
+                "condition": (
+                    road_asset.condition if road_asset else ""
+                ),
+                "condition_label": (
+                    road_asset.get_condition_display()
+                    if road_asset
+                    else "غير محددة"
+                ),
+                "edit_url": (
+                    (
+                        f"{reverse('municipal_portal:services_assets')}"
+                        f"?edit={road_asset.pk}#asset-create-panel"
+                    )
+                    if can_edit and road_asset
+                    else ""
+                ),
+                "neighborhoods": [
+                    neighborhood.name_ar
+                    for neighborhood in reference.neighborhoods.all()
+                ],
+                "geometry": json.loads(geometry.geojson),
+            }
+        )
+
+    road_service_id = (
+        MunicipalService.objects
+        .filter(name_ar="الطرق والأرصفة")
+        .values_list("pk", flat=True)
+        .first()
+    )
+
+    return JsonResponse(
+        {
+            "count": len(asset_items),
+            "assets": asset_items,
+            "road_count": len(road_items),
+            "roads": road_items,
+            "road_service_id": road_service_id,
+        }
     )
 
 
@@ -956,6 +1110,9 @@ def complaint_list(request):
         "category",
         "neighborhood",
     )
+    map_complaints = complaints.filter(
+        location__isnull=False
+)
 
     search_query = request.GET.get("q", "").strip()
     selected_status = request.GET.get("status", "").strip()
@@ -1001,9 +1158,7 @@ def complaint_list(request):
     if selected_priority:
         complaints = complaints.filter(priority=selected_priority)
 
-    if selected_service.isdigit():
-        complaints = complaints.filter(service_id=int(selected_service))
-    else:
+    if not selected_service.isdigit():
         selected_service = ""
 
     now = timezone.localtime()
@@ -1072,10 +1227,93 @@ def complaint_list(request):
 
         except ValueError:
             selected_period = "all"
+            
 
+    if selected_service:
+        complaints = complaints.filter(
+            service_id=int(selected_service)
+    )
     complaints = complaints.order_by("-created_at", "-pk")
+    complaint_map_data = []
+
+    for complaint in map_complaints:
+        complaint_map_data.append(
+            {
+                "latitude": complaint.location.y,
+                "longitude": complaint.location.x,
+                "reference_number": (
+                    complaint.reference_number
+                ),
+                "service": complaint.service.name_ar,
+                "service_id": complaint.service_id,
+                "category": complaint.category.name_ar,
+                "status": complaint.status,
+                "status_label": (
+                    complaint.get_status_display()
+                ),
+                "priority": complaint.priority,
+                "priority_label": (
+                    complaint.get_priority_display()
+                ),
+                "neighborhood": (
+                    complaint.neighborhood.name_ar
+                    if complaint.neighborhood
+                    else "غير محدد"
+                ),
+                "address": (
+                    complaint.address or "غير محدد"
+                ),
+                "created_at": timezone.localtime(
+                    complaint.created_at
+                ).strftime("%Y/%m/%d — %H:%M"),
+                "detail_url": reverse(
+                    "municipal_portal:complaint_detail",
+                    args=[
+                        complaint.reference_number
+                    ],
+                ),
+            }
+        )
+    neighborhood_map_data = []
+
+    neighborhoods = (
+        Neighborhood.objects
+        .filter(
+            is_active=True,
+            district__is_active=True,
+            district__name_ar__icontains="معين",
+        )
+        .select_related("district")
+        .order_by("name_ar")
+    )
+
+    for neighborhood in neighborhoods:
+        boundary = neighborhood.boundary
+        label_point = neighborhood.center
+
+        if label_point is None and boundary is not None:
+            label_point = boundary.centroid
+
+        if label_point is None:
+            continue
+
+        neighborhood_map_data.append(
+            {
+                "id": neighborhood.pk,
+                "name": neighborhood.name_ar,
+                "district": neighborhood.district.name_ar,
+                "latitude": label_point.y,
+                "longitude": label_point.x,
+                "boundary": (
+                    json.loads(boundary.geojson)
+                    if boundary is not None
+                    else None
+                ),
+            }
+        )
 
     total_results = complaints.count()
+    
     paginator = Paginator(complaints, 10)
     complaints_page = paginator.get_page(request.GET.get("page"))
 
@@ -1108,6 +1346,8 @@ def complaint_list(request):
         "time_to": time_to,
         "has_active_filters": has_active_filters,
         "query_string": query_parameters.urlencode(),
+        "complaint_map_data": complaint_map_data,
+        "neighborhood_map_data": neighborhood_map_data,
     }
 
     return render(

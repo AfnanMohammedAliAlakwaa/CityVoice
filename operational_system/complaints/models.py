@@ -2,7 +2,10 @@ import uuid
 
 from django.conf import settings
 from django.contrib.gis.db import models
+from django.db import router
 from django.utils import timezone
+
+from locations.models import Neighborhood
 
 
 class Complaint(models.Model):
@@ -68,9 +71,7 @@ class Complaint(models.Model):
         verbose_name="الحي",
     )
 
-    description = models.TextField(
-        verbose_name="وصف البلاغ",
-    )
+    description = models.TextField(verbose_name="وصف البلاغ")
 
     photo = models.ImageField(
         upload_to="complaints/%Y/%m/",
@@ -79,10 +80,7 @@ class Complaint(models.Model):
         verbose_name="صورة البلاغ",
     )
 
-    location = models.PointField(
-        srid=4326,
-        verbose_name="موقع البلاغ",
-    )
+    location = models.PointField(srid=4326, verbose_name="موقع البلاغ")
 
     address = models.CharField(
         max_length=255,
@@ -114,22 +112,100 @@ class Complaint(models.Model):
         verbose_name="آخر تحديث",
     )
 
-    def save(self, *args, **kwargs):
+    def detect_neighborhood_id(self, location, using=None):
+        """تحديد الحي من حدود الأحياء النشطة، دون تخمين أقرب حي."""
+        if location is None or location.empty:
+            return None
+
+        neighborhoods = Neighborhood.objects.using(using).filter(
+            is_active=True,
+            district__is_active=True,
+            boundary__isnull=False,
+        )
+
+        # نعطي الأولوية للحي الذي تقع النقطة داخل حدوده.
+        neighborhood_id = (
+            neighborhoods.filter(boundary__contains=location)
+            .order_by("pk")
+            .values_list("pk", flat=True)
+            .first()
+        )
+        if neighborhood_id is not None:
+            return neighborhood_id
+
+        # يشمل أيضًا النقاط الواقعة على خط حدود الحي.
+        # عند الاشتراك في الحدود نختار أصغر pk لتكون النتيجة ثابتة.
+        return (
+            neighborhoods.filter(boundary__covers=location)
+            .order_by("pk")
+            .values_list("pk", flat=True)
+            .first()
+        )
+
+    def save(
+        self,
+        force_insert=False,
+        force_update=False,
+        using=None,
+        update_fields=None,
+    ):
+        using = using or router.db_for_write(type(self), instance=self)
+
+        if update_fields is not None:
+            update_fields = set(update_fields)
+            # نحافظ على سلوك Django: القائمة الفارغة لا تحفظ شيئًا.
+            if not update_fields:
+                return
+        elif not self._state.adding and using == self._state.db:
+            # احترام الحقول المحملة عند استخدام only() أو defer().
+            deferred_fields = self.get_deferred_fields()
+            if deferred_fields:
+                update_fields = {
+                    field.attname
+                    for field in self._meta.concrete_fields
+                    if not field.primary_key
+                    and not getattr(field, "generated", False)
+                    and field.attname not in deferred_fields
+                }
+
         if not self.reference_number:
             year = timezone.localdate().year
             short_code = uuid.uuid4().hex[:8].upper()
+            self.reference_number = f"CV-{year}-{short_code}"
+            if update_fields is not None:
+                update_fields.add("reference_number")
 
-            self.reference_number = (
-                f"CV-{year}-{short_code}"
+        # لا نعيد حساب الحي عند تحديث الحالة وحدها مثلاً.
+        # نحسبه عند الإنشاء والحفظ الكامل أو حفظ الموقع/الحي.
+        if update_fields is None or update_fields.intersection(
+            {"location", "neighborhood", "neighborhood_id"}
+        ):
+            location = self.location
+            if update_fields is not None and "location" not in update_fields:
+                # قد يكون الموقع في الذاكرة معدلاً لكنه غير مشمول بالحفظ؛
+                # في هذه الحالة نعتمد الموقع المحفوظ في قاعدة البيانات.
+                location = (
+                    type(self).objects.using(using)
+                    .values_list("location", flat=True)
+                    .get(pk=self.pk)
+                )
+
+            self.neighborhood_id = self.detect_neighborhood_id(
+                location,
+                using=using,
             )
+            if update_fields is not None:
+                update_fields.add("neighborhood")
 
-        super().save(*args, **kwargs)
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
 
     def __str__(self):
-        return (
-            f"{self.reference_number}"
-            f" - {self.get_status_display()}"
-        )
+        return f"{self.reference_number} - {self.get_status_display()}"
 
     class Meta:
         ordering = ["-created_at"]
@@ -173,10 +249,7 @@ class ComplaintHistory(models.Model):
         verbose_name="نوع الإجراء",
     )
 
-    notes = models.TextField(
-        blank=True,
-        verbose_name="تفاصيل الإجراء",
-    )
+    notes = models.TextField(blank=True, verbose_name="تفاصيل الإجراء")
 
     changes = models.JSONField(
         default=dict,
@@ -190,16 +263,12 @@ class ComplaintHistory(models.Model):
     )
 
     def save(self, *args, **kwargs):
-        # حفظ الاسم وقت إنشاء السجل حتى يبقى
-        # ظاهرًا إذا تغير الحساب أو حُذف لاحقًا.
+        # حفظ الاسم وقت إنشاء السجل حتى يبقى ظاهرًا إذا تغير الحساب أو حُذف.
         if self._state.adding and self.actor_id:
             full_name = self.actor.get_full_name().strip()
             username = self.actor.get_username()
-
             self.actor_name = (
-                f"{full_name} — {username}"
-                if full_name
-                else username
+                f"{full_name} — {username}" if full_name else username
             )
 
         super().save(*args, **kwargs)

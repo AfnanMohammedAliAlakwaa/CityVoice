@@ -33,6 +33,11 @@ urlpatterns = [
         name="services_assets",
     ),
     path(
+        "services-assets/map-data/",
+        views.asset_map_data,
+        name="asset_map_data",
+    ),
+    path(
         (
             "services-assets/neighborhoods/"
             "<int:neighborhood_id>/references/"

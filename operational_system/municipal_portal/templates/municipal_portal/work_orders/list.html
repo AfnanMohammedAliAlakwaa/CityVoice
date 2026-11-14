@@ -1,4 +1,5 @@
 {% extends "municipal_portal/base.html" %}
+{% load i18n %}
 
 {% block title %}أوامر العمل | CityVoice{% endblock %}
 {% block page_title %}إدارة أوامر العمل{% endblock %}
@@ -333,6 +334,27 @@
                                 {% if order.accepted_at %}<div><dt>قبول المهمة</dt><dd>{{ order.accepted_at|date:"Y/m/d — H:i" }}</dd></div>{% endif %}
                                 {% if order.started_at %}<div><dt>بدء التنفيذ</dt><dd>{{ order.started_at|date:"Y/m/d — H:i" }}</dd></div>{% endif %}
                                 {% if order.completed_at %}<div><dt>إكمال المهمة</dt><dd>{{ order.completed_at|date:"Y/m/d — H:i" }}</dd></div>{% endif %}
+                                {% if order.started_at and order.completed_at %}
+    <div>
+        <dt>مدة تنفيذ المهمة</dt>
+        <dd>
+    {% language "ar" %}
+        {{ order.started_at|timesince:order.completed_at }}
+    {% endlanguage %}
+</dd>
+    </div>
+{% endif %}
+
+{% if order.completed_at %}
+    <div>
+        <dt>إجمالي زمن الإنجاز</dt>
+        <dd>
+    {% language "ar" %}
+        {{ order.created_at|timesince:order.completed_at }}
+    {% endlanguage %}
+</dd>
+    </div>
+{% endif %}
                             </dl>
 
                             <section class="wo-dialog-section">

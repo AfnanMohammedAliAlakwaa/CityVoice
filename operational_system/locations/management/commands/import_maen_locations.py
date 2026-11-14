@@ -401,9 +401,19 @@ class Command(BaseCommand):
         for feature in layer:
             name_ar = self._field_text(feature, "name")
 
-            if not name_ar or feature.geom is None:
+            if feature.geom is None:
                 skipped_count += 1
                 continue
+
+            if not name_ar:
+                if (
+                    reference_type
+                    == LocationReference.ReferenceType.ROAD
+                ):
+                    name_ar = "طريق غير مسمى"
+                else:
+                    skipped_count += 1
+                    continue
 
             osm_id = self._field_text(feature, "osm_id")
             source_id = osm_id or f"feature:{feature.fid}"

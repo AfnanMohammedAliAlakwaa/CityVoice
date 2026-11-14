@@ -1,4 +1,5 @@
 {% extends "municipal_portal/base.html" %}
+{% load static %}
 
 {% block title %}
 الخدمات والأصول | CityVoice
@@ -9,6 +10,10 @@
 {% endblock %}
 
 {% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{% static 'municipal_portal/vendor/leaflet/leaflet.css' %}"
+>
 <style>
     .asset-page-heading {
         display: flex;
@@ -1033,6 +1038,282 @@
         flex-direction: row;
     }
 }
+
+.asset-map-panel {
+    margin: 0;
+    overflow: hidden;
+    background: #ffffff;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.asset-map-dialog {
+    width: min(1240px, calc(100% - 28px));
+    max-width: 1240px;
+    max-height: calc(100vh - 28px);
+}
+
+.asset-map-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.asset-map-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px;
+    border-bottom: 1px solid #e4eee8;
+}
+
+.asset-map-header h2 {
+    margin: 0 0 5px;
+    color: #183d2b;
+    font-size: 19px;
+}
+
+.asset-map-header p {
+    margin: 0;
+    color: var(--mp-muted);
+    font-size: 12px;
+}
+
+.asset-map-counter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 7px 11px;
+    color: #17613b;
+    background: #eaf6ee;
+    border: 1px solid #cce4d5;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.asset-map-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    gap: 10px;
+    padding: 14px 20px;
+    background: #f8fbf9;
+    border-bottom: 1px solid #e4eee8;
+}
+
+.asset-map-filter {
+    display: grid;
+    gap: 5px;
+}
+
+.asset-map-filter label {
+    color: #557064;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.asset-map-filter select {
+    width: 100%;
+    min-height: 39px;
+    padding: 8px 10px;
+    color: #203e2f;
+    background: #ffffff;
+    border: 1px solid #d6e6dc;
+    border-radius: 10px;
+    font-family: inherit;
+}
+
+.asset-map-filter select:disabled {
+    color: #87968e;
+    background: #eef3f0;
+    cursor: not-allowed;
+}
+
+.asset-map-reset {
+    align-self: end;
+    min-height: 39px;
+    padding: 8px 13px;
+    color: #17613b;
+    background: #ffffff;
+    border: 1px solid #cfe2d6;
+    border-radius: 10px;
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.asset-map-reset:hover {
+    background: #edf7f1;
+}
+
+.asset-map-wrap {
+    position: relative;
+    min-height: 480px;
+}
+
+#asset-map {
+    width: 100%;
+    height: 480px;
+    background: #eef5f1;
+}
+
+.asset-map-message {
+    position: absolute;
+    z-index: 500;
+    inset: 50% auto auto 50%;
+    min-width: 220px;
+    padding: 11px 14px;
+    color: #52695d;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid #d7e7de;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(22, 76, 46, 0.12);
+    text-align: center;
+    transform: translate(-50%, -50%);
+}
+
+.asset-map-message[hidden] {
+    display: none;
+}
+
+.asset-map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 11px 20px 13px;
+    color: #60766a;
+    font-size: 11px;
+}
+
+.asset-map-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.asset-map-legend i {
+    width: 11px;
+    height: 11px;
+    border: 2px solid rgba(19, 62, 39, 0.35);
+    border-radius: 50%;
+}
+
+.asset-map-popup {
+    min-width: 210px;
+    direction: rtl;
+    color: #203e2f;
+    font-family: inherit;
+    text-align: right;
+}
+
+.asset-map-popup h3 {
+    margin: 0 0 4px;
+    color: #17613b;
+    font-size: 14px;
+}
+
+.asset-map-popup p {
+    margin: 4px 0;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.asset-map-popup small {
+    color: #6b7f74;
+}
+
+.asset-map-popup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 9px;
+}
+
+.asset-map-popup-actions a {
+    padding: 5px 8px;
+    color: #17613b;
+    background: #edf7f1;
+    border-radius: 7px;
+    font-size: 10px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+    box-shadow: 0 10px 28px rgba(13, 64, 37, 0.17);
+}
+
+.leaflet-tooltip.asset-map-tooltip-card {
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #cfe4d7;
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: 0 8px 22px rgba(13, 64, 37, 0.16);
+}
+
+.asset-map-hover-card {
+    min-width: 170px;
+    padding: 9px 11px;
+    direction: rtl;
+    color: #294538;
+    font-family: inherit;
+    text-align: right;
+}
+
+.asset-map-hover-card strong {
+    display: block;
+    margin-bottom: 4px;
+    color: #17613b;
+    font-size: 12px;
+}
+
+.asset-map-hover-card span {
+    display: block;
+    color: #64786e;
+    font-size: 10px;
+    line-height: 1.55;
+}
+
+@media (max-width: 950px) {
+    .asset-map-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .asset-map-reset {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 650px) {
+    .asset-map-header {
+        gap: 10px;
+    }
+
+    .asset-map-header-actions {
+        align-items: flex-start;
+    }
+
+    .asset-map-filters {
+        grid-template-columns: 1fr;
+        padding: 13px 14px;
+    }
+
+    .asset-map-reset {
+        grid-column: auto;
+    }
+
+    .asset-map-wrap,
+    #asset-map {
+        min-height: 410px;
+        height: 410px;
+    }
+}
 </style>
 {% endblock %}
 
@@ -1054,6 +1335,15 @@
             data-open-panel="asset-create-panel"
         >
             إضافة أصل
+        </button>
+
+        <button
+            type="button"
+            id="asset-map-open-button"
+            class="asset-action-button asset-action-button--secondary"
+            data-open-dialog="asset-map-dialog"
+        >
+            خريطة الأصول
         </button>
 
         <button
@@ -1321,6 +1611,106 @@
     </form>
 </dialog>
 
+<dialog
+    class="asset-dialog asset-map-dialog"
+    id="asset-map-dialog"
+    aria-labelledby="asset-map-dialog-title"
+>
+<section
+        class="asset-map-panel"
+        id="asset-map-panel"
+        data-map-data-url="{% url 'municipal_portal:asset_map_data' %}"
+    >
+    <div class="asset-map-header">
+        <div>
+            <h2 id="asset-map-dialog-title">خريطة الأصول البلدية</h2>
+            <p>
+                عرض مواقع الأصول وشبكة الطرق والبحث بحسب الخدمة والحالة.
+            </p>
+        </div>
+
+        <div class="asset-map-header-actions">
+            <div class="asset-map-counter" aria-live="polite">
+                <span id="asset-map-visible-count">0</span>
+                عنصر ظاهر على الخريطة
+            </div>
+
+            <button
+                type="button"
+                class="asset-dialog-close"
+                data-close-dialog="asset-map-dialog"
+                aria-label="إغلاق الخريطة"
+            >
+                ×
+            </button>
+        </div>
+    </div>
+
+    <div class="asset-map-filters">
+        <div class="asset-map-filter">
+            <label for="asset-map-service-filter">الخدمة</label>
+            <select id="asset-map-service-filter">
+                <option value="">كل الخدمات</option>
+                {% for service in services %}
+                    <option value="{{ service.pk }}">
+                        {{ service.name_ar }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="asset-map-filter">
+            <label for="asset-map-status-filter">حالة التشغيل</label>
+            <select id="asset-map-status-filter">
+                <option value="">كل حالات التشغيل</option>
+                <option value="operational">يعمل</option>
+                <option value="needs_maintenance">يحتاج صيانة</option>
+                <option value="under_maintenance">تحت الصيانة</option>
+                <option value="out_of_service">خارج الخدمة</option>
+                <option value="unknown">غير محدد</option>
+            </select>
+        </div>
+
+        <div class="asset-map-filter">
+            <label for="asset-map-condition-filter">الحالة الفنية</label>
+            <select id="asset-map-condition-filter">
+                <option value="">كل الحالات الفنية</option>
+                <option value="good">جيدة</option>
+                <option value="fair">مقبولة</option>
+                <option value="poor">سيئة</option>
+                <option value="critical">حرجة</option>
+                <option value="unknown">غير محددة</option>
+            </select>
+        </div>
+
+        <button
+            type="button"
+            class="asset-map-reset"
+            id="asset-map-reset"
+        >
+            إعادة الضبط
+        </button>
+    </div>
+
+    <div class="asset-map-wrap">
+        <div id="asset-map" dir="ltr"></div>
+        <div class="asset-map-message" id="asset-map-message">
+            جارٍ تحميل مواقع الأصول...
+        </div>
+    </div>
+
+    <div class="asset-map-legend" aria-label="دليل ألوان الخدمات">
+        <span><i style="background:#f5a623"></i>الإنارة العامة</span>
+        <span>
+            <i style="background:#2563eb;border-radius:2px;width:18px;height:3px"></i>
+            شبكة الطرق
+        </span>
+        <span><i style="background:#0891b2"></i>المياه والصرف الصحي</span>
+        <span><i style="background:#2f855a"></i>النظافة وإدارة النفايات</span>
+    </div>
+</section>
+</dialog>
+
 {% if service_sections %}
     <div
         class="asset-service-tabs"
@@ -1332,6 +1722,7 @@
                 type="button"
                 class="asset-service-tab {% if forloop.first %}is-active{% endif %}"
                 data-service-tab="service-panel-{{ section.service.pk }}"
+                data-service-id="{{ section.service.pk }}"
                 role="tab"
                 aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
             >
@@ -1537,6 +1928,11 @@
 {% endblock %}
 
 {% block extra_js %}
+<script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+></script>
 <script>
 (function () {
     const serviceSelect = document.getElementById(
@@ -2016,6 +2412,493 @@
         loadNeighborhoodReferences(true);
     }
 
+    let activateMapServiceFilter = null;
+
+    const mapPanel = document.getElementById(
+        "asset-map-panel"
+    );
+
+    if (mapPanel) {
+        const mapElement = document.getElementById("asset-map");
+        const mapMessage = document.getElementById(
+            "asset-map-message"
+        );
+        const visibleCount = document.getElementById(
+            "asset-map-visible-count"
+        );
+        const serviceFilter = document.getElementById(
+            "asset-map-service-filter"
+        );
+        const statusFilter = document.getElementById(
+            "asset-map-status-filter"
+        );
+        const conditionFilter = document.getElementById(
+            "asset-map-condition-filter"
+        );
+        const resetButton = document.getElementById(
+            "asset-map-reset"
+        );
+
+        if (!window.L) {
+            mapMessage.hidden = false;
+            mapMessage.textContent = (
+                "تعذر تحميل مكتبة الخريطة. تحقق من اتصال الإنترنت ثم حدّث الصفحة."
+            );
+        } else {
+            const map = L.map(mapElement, {
+                zoomControl: true,
+                preferCanvas: true,
+            }).setView([15.3694, 44.1910], 13);
+
+            const mapOpenButton = document.getElementById(
+                "asset-map-open-button"
+            );
+
+            if (mapOpenButton) {
+                mapOpenButton.addEventListener("click", () => {
+                    window.setTimeout(() => {
+                        map.invalidateSize();
+                        renderMapAssets();
+                    }, 120);
+                });
+            }
+
+            let baseMapFallbackStarted = false;
+            let baseMapLoaded = false;
+
+            const openStreetMapLayer = () => L.tileLayer(
+                "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                {
+                    maxZoom: 19,
+                    crossOrigin: true,
+                    attribution: (
+                        '&copy; <a href="https://www.openstreetmap.org/copyright">'
+                        + "OpenStreetMap</a>"
+                    ),
+                }
+            );
+
+            const streetMapLayer = L.tileLayer(
+                (
+                    "https://server.arcgisonline.com/ArcGIS/rest/services/"
+                    + "World_Street_Map/MapServer/tile/{z}/{y}/{x}"
+                ),
+                {
+                    maxZoom: 19,
+                    crossOrigin: true,
+                    attribution: "Tiles &copy; Esri",
+                }
+            );
+
+            streetMapLayer.on("load", () => {
+                baseMapLoaded = true;
+            });
+
+            streetMapLayer.on("tileerror", () => {
+                if (baseMapFallbackStarted || baseMapLoaded) {
+                    return;
+                }
+
+                baseMapFallbackStarted = true;
+                map.removeLayer(streetMapLayer);
+
+                const fallbackLayer = openStreetMapLayer();
+                fallbackLayer.on("tileerror", () => {
+                    mapElement.classList.add("asset-map--tiles-unavailable");
+                });
+                fallbackLayer.addTo(map);
+            });
+
+            streetMapLayer.addTo(map);
+
+            const markerLayer = L.layerGroup().addTo(map);
+            const roadLayer = L.layerGroup().addTo(map);
+            const canvasRenderer = L.canvas({
+                padding: 0.5,
+            });
+            let allAssets = [];
+            let allRoads = [];
+            let roadServiceId = "";
+
+            const serviceColors = {
+                "الإنارة العامة": "#f5a623",
+                "الطرق والأرصفة": "#2563eb",
+                "المياه والصرف الصحي": "#0891b2",
+                "النظافة وإدارة النفايات": "#2f855a",
+            };
+
+            const statusColors = {
+                operational: "#166534",
+                needs_maintenance: "#d97706",
+                under_maintenance: "#ea580c",
+                out_of_service: "#b91c1c",
+                unknown: "#64748b",
+            };
+
+            const createPopupLine = (label, value) => {
+                const line = document.createElement("p");
+                const labelElement = document.createElement("strong");
+                const valueElement = document.createTextNode(
+                    ` ${value || "غير محدد"}`
+                );
+
+                labelElement.textContent = `${label}:`;
+                line.append(labelElement, valueElement);
+
+                return line;
+            };
+
+            const roadClassLabels = {
+                motorway: "طريق سريع",
+                trunk: "طريق رئيسي كبير",
+                primary: "طريق رئيسي",
+                secondary: "طريق ثانوي",
+                tertiary: "طريق فرعي",
+                residential: "شارع سكني",
+                service: "طريق خدمي",
+                unclassified: "طريق غير مصنف",
+                track: "مسار",
+                path: "ممر",
+            };
+
+            const getRoadClassLabel = sourceClass => {
+                const normalizedClass = String(
+                    sourceClass || ""
+                ).trim().toLowerCase();
+
+                return (
+                    roadClassLabels[normalizedClass]
+                    || sourceClass
+                    || "غير محدد"
+                );
+            };
+
+            const createMapTooltip = (titleText, lines) => {
+                const tooltip = document.createElement("div");
+                const title = document.createElement("strong");
+
+                tooltip.className = "asset-map-hover-card";
+                title.textContent = titleText || "أصل بلدي";
+                tooltip.appendChild(title);
+
+                lines.filter(Boolean).forEach(text => {
+                    const line = document.createElement("span");
+                    line.textContent = text;
+                    tooltip.appendChild(line);
+                });
+
+                return tooltip;
+            };
+
+            const createAssetTooltip = asset => createMapTooltip(
+                asset.name || asset.code,
+                [
+                    `الرمز: ${asset.code || "غير محدد"}`,
+                    `النوع: ${asset.asset_type || "غير محدد"}`,
+                    `الحالة: ${asset.status_label || "غير محدد"}`,
+                ]
+            );
+
+            const createRoadTooltip = road => createMapTooltip(
+                road.name || "طريق غير مسمى",
+                [
+                    `الرمز: ${road.asset_code || "غير مسجل كأصل"}`,
+                    `التصنيف: ${getRoadClassLabel(road.source_class)}`,
+                    `الحالة: ${road.status_label || "غير محدد"}`,
+                ]
+            );
+
+            const createAssetPopup = asset => {
+                const popup = document.createElement("div");
+                const title = document.createElement("h3");
+                const actions = document.createElement("div");
+                const osmLink = document.createElement("a");
+
+                popup.className = "asset-map-popup";
+                title.textContent = asset.name || asset.code;
+                actions.className = "asset-map-popup-actions";
+
+                popup.append(
+                    title,
+                    createPopupLine("رمز الأصل", asset.code),
+                    createPopupLine("الخدمة", asset.service),
+                    createPopupLine(
+                        "الموقع",
+                        `${asset.neighborhood} — ${asset.address}`
+                    ),
+                    createPopupLine(
+                        "الحالة",
+                        `${asset.status_label} / ${asset.condition_label}`
+                    )
+                );
+
+                osmLink.href = (
+                    "https://www.openstreetmap.org/"
+                    + `?mlat=${encodeURIComponent(asset.latitude)}`
+                    + `&mlon=${encodeURIComponent(asset.longitude)}`
+                    + `#map=19/${encodeURIComponent(asset.latitude)}`
+                    + `/${encodeURIComponent(asset.longitude)}`
+                );
+                osmLink.target = "_blank";
+                osmLink.rel = "noopener";
+                osmLink.textContent = "فتح الموقع";
+                actions.appendChild(osmLink);
+
+                if (asset.edit_url) {
+                    const editLink = document.createElement("a");
+                    editLink.href = asset.edit_url;
+                    editLink.textContent = "تعديل الأصل";
+                    actions.appendChild(editLink);
+                }
+
+                popup.appendChild(actions);
+                return popup;
+            };
+
+            const createRoadPopup = road => {
+                const popup = document.createElement("div");
+                const title = document.createElement("h3");
+                const actions = document.createElement("div");
+                const neighborhoods = Array.isArray(road.neighborhoods)
+                    ? road.neighborhoods.join("، ")
+                    : "";
+
+                popup.className = "asset-map-popup";
+                title.textContent = road.name || "طريق غير مسمى";
+                actions.className = "asset-map-popup-actions";
+                popup.append(
+                    title,
+                    createPopupLine(
+                        "رمز الأصل",
+                        road.asset_code || "غير مسجل كأصل"
+                    ),
+                    createPopupLine(
+                        "تصنيف الطريق",
+                        getRoadClassLabel(road.source_class)
+                    ),
+                    createPopupLine(
+                        "الأحياء التي يمر بها",
+                        neighborhoods || "غير محدد"
+                    ),
+                    createPopupLine(
+                        "الحالة",
+                        `${road.status_label} / ${road.condition_label}`
+                    )
+                );
+
+                if (road.edit_url) {
+                    const editLink = document.createElement("a");
+                    editLink.href = road.edit_url;
+                    editLink.textContent = "تعديل الأصل";
+                    actions.appendChild(editLink);
+                    popup.appendChild(actions);
+                }
+
+                return popup;
+            };
+
+            const isRoadMode = () => (
+                roadServiceId
+                && serviceFilter.value === roadServiceId
+            );
+
+            const matchingAssets = () => allAssets.filter(asset => (
+                !isRoadMode()
+                &&
+                (!serviceFilter.value
+                    || String(asset.service_id) === serviceFilter.value)
+                && (!statusFilter.value
+                    || asset.status === statusFilter.value)
+                && (!conditionFilter.value
+                    || asset.condition === conditionFilter.value)
+            ));
+
+            const renderMapAssets = () => {
+                markerLayer.clearLayers();
+                roadLayer.clearLayers();
+
+                const assets = matchingAssets();
+                const bounds = L.latLngBounds();
+                let visibleItems = 0;
+
+                if (isRoadMode()) {
+                    allRoads.filter(road => (
+                        (!statusFilter.value
+                            || road.status === statusFilter.value)
+                        && (!conditionFilter.value
+                            || road.condition === conditionFilter.value)
+                    )).forEach(road => {
+                        if (!road.geometry) {
+                            return;
+                        }
+
+                        const roadFeature = L.geoJSON(
+                            {
+                                type: "Feature",
+                                geometry: road.geometry,
+                                properties: {},
+                            },
+                            {
+                                style: {
+                                    color: road.is_named
+                                        ? "#1d4ed8"
+                                        : "#6b8ba4",
+                                    weight: road.is_named ? 4 : 2,
+                                    opacity: road.is_named ? 0.9 : 0.58,
+                                },
+                            }
+                        );
+
+                        roadFeature.bindPopup(
+                            createRoadPopup(road),
+                            {maxWidth: 300}
+                        );
+
+                        if (road.is_named) {
+                            roadFeature.bindTooltip(
+                                createRoadTooltip(road),
+                                {
+                                    sticky: true,
+                                    direction: "top",
+                                    opacity: 0.94,
+                                    className: (
+                                        "asset-map-tooltip-card"
+                                    ),
+                                }
+                            );
+                        }
+
+                        roadFeature.addTo(roadLayer);
+                        bounds.extend(roadFeature.getBounds());
+                        visibleItems += 1;
+                    });
+                }
+
+                assets.forEach(asset => {
+                    const latitude = Number(asset.latitude);
+                    const longitude = Number(asset.longitude);
+
+                    if (
+                        !Number.isFinite(latitude)
+                        || !Number.isFinite(longitude)
+                    ) {
+                        return;
+                    }
+
+                    const marker = L.circleMarker(
+                        [latitude, longitude],
+                        {
+                            renderer: canvasRenderer,
+                            radius: 6,
+                            color: (
+                                statusColors[asset.status]
+                                || statusColors.unknown
+                            ),
+                            weight: 2,
+                            fillColor: (
+                                serviceColors[asset.service]
+                                || "#64748b"
+                            ),
+                            fillOpacity: 0.82,
+                        }
+                    );
+
+                    marker.bindPopup(createAssetPopup(asset), {
+                        maxWidth: 300,
+                    });
+                    marker.bindTooltip(
+                        createAssetTooltip(asset),
+                        {
+                            sticky: true,
+                            direction: "top",
+                            opacity: 0.92,
+                            className: "asset-map-tooltip-card",
+                        }
+                    );
+                    marker.addTo(markerLayer);
+                    bounds.extend([latitude, longitude]);
+                    visibleItems += 1;
+                });
+
+                visibleCount.textContent = String(visibleItems);
+
+                if (visibleItems && bounds.isValid()) {
+                    mapMessage.hidden = true;
+                    map.fitBounds(bounds, {
+                        padding: [28, 28],
+                        maxZoom: 16,
+                    });
+                } else {
+                    mapMessage.hidden = false;
+                    mapMessage.textContent = (
+                        isRoadMode()
+                            ? "لا توجد طرق محفوظة في قاعدة البيانات."
+                            : "لا توجد أصول تطابق خيارات التصفية الحالية."
+                    );
+                }
+            };
+
+            const updateMapFilterState = () => {
+                statusFilter.disabled = false;
+                conditionFilter.disabled = false;
+            };
+
+            serviceFilter.addEventListener("change", () => {
+                updateMapFilterState();
+                renderMapAssets();
+            });
+            statusFilter.addEventListener("change", renderMapAssets);
+            conditionFilter.addEventListener("change", renderMapAssets);
+
+            resetButton.addEventListener("click", () => {
+                serviceFilter.value = "";
+                statusFilter.value = "";
+                conditionFilter.value = "";
+                updateMapFilterState();
+                renderMapAssets();
+            });
+
+            activateMapServiceFilter = serviceId => {
+                serviceFilter.value = String(serviceId || "");
+                updateMapFilterState();
+                renderMapAssets();
+            };
+
+            fetch(mapPanel.dataset.mapDataUrl, {
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                },
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    allAssets = Array.isArray(data.assets)
+                        ? data.assets
+                        : [];
+                    allRoads = Array.isArray(data.roads)
+                        ? data.roads
+                        : [];
+                    roadServiceId = data.road_service_id
+                        ? String(data.road_service_id)
+                        : "";
+                    updateMapFilterState();
+                    renderMapAssets();
+                    window.setTimeout(() => map.invalidateSize(), 0);
+                })
+                .catch(() => {
+                    visibleCount.textContent = "0";
+                    mapMessage.hidden = false;
+                    mapMessage.textContent = (
+                        "تعذر تحميل مواقع الأصول. حدّث الصفحة وحاول مرة أخرى."
+                    );
+                });
+        }
+    }
+
     const tabs = document.querySelectorAll(
         "[data-service-tab]"
     );
@@ -2051,6 +2934,12 @@
                 .getElementById(panelId)
                 .classList
                 .add("is-active");
+
+            if (activateMapServiceFilter) {
+                activateMapServiceFilter(
+                    tab.dataset.serviceId
+                );
+            }
         });
     });
 
