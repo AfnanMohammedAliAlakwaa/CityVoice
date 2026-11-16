@@ -1,0 +1,73 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>CityVoice | النظام التحليلي</title>
+
+  <link
+    rel="stylesheet"
+    href="{% static 'dashboards/lamp/ready.css' %}"
+  >
+</head>
+
+<body>
+
+  <main class="welcome-card">
+
+    <span class="brand" dir="ltr">
+      CityVoice<span>.</span>
+    </span>
+
+    <p class="eyebrow">
+      النظام التحليلي ودعم القرار
+    </p>
+
+    <div class="success-icon" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <path d="M20 6 9 17l-5-5"></path>
+      </svg>
+    </div>
+
+    <h1>تم تسجيل الدخول بنجاح</h1>
+
+    <p class="greeting">
+      مرحبًا،
+      <strong>
+        {{ request.user.get_full_name|default:request.user.get_username }}
+      </strong>
+    </p>
+
+    <p class="description">
+      هذه صفحة تأكيد مؤقتة.
+      ستظهر هنا لوحات متابعة الخدمات ومؤشرات الأداء
+      بعد اكتمال تجهيزها.
+    </p>
+
+    <form
+      method="post"
+      action="{% url 'analytical_auth:logout' %}"
+    >
+      {% csrf_token %}
+
+      <button type="submit">
+        تسجيل الخروج
+      </button>
+    </form>
+
+  </main>
+
+</body>
+</html>

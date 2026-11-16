@@ -1,7 +1,11 @@
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
+from django.core.exceptions import FieldDoesNotExist, ValidationError
+from django.contrib.gis.db.models import GeometryField
+from django.contrib.gis.db.models.functions import Distance
+from django.contrib.gis.measure import D
+from django.db.models.functions import Coalesce
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
@@ -11,9 +15,140 @@ from maintenance.models import WorkOrder
 
 from .complaint_forms import (
     ComplaintAssignmentForm,
-    ComplaintReviewForm,
+    ComplaintReviewForm as BaseComplaintReviewForm,
 )
 from .decorators import municipal_required
+
+
+
+# اقتراحات داخل حقل الأصل الموجود؛ لا يتم ربط أي أصل دون اختيار الموظف.
+NEARBY_ASSET_RADIUS_METERS = 300
+NEARBY_ASSET_LIMIT = 5
+
+
+def asset_suggestion_label(asset):
+    name = asset.name_ar or asset.asset_type.name_ar
+    label = f"{name} — {asset.asset_code}"
+    if asset.address:
+        label += f" — {asset.address}"
+    distance = getattr(asset, "nearby_distance", None)
+    if distance is not None:
+        label += f" — {round(distance.m):,} متر"
+    if getattr(asset, "is_existing_link", False):
+        label += " (مرتبط حاليًا)"
+    return label
+
+
+def configure_nearby_assets(form):
+    field = form.fields["asset"]
+    complaint = form.instance
+    original_queryset = field.queryset
+    radius = NEARBY_ASSET_RADIUS_METERS
+    limit = NEARBY_ASSET_LIMIT
+    form.nearby_asset_options = []
+    form.nearby_asset_radius = radius
+    field.required = False
+    field.empty_label = "لا يوجد أصل مسجل مطابق / دون ربط"
+    field.label = "الأصل المرتبط (اختياري)"
+    field.help_text = (
+        f"اقتراحات من الخدمة المختارة: أقرب {limit} أصول ضمن {radius} متر. "
+        "تحقق من الاسم والموقع قبل الاختيار؛ القرب وحده لا يؤكد المطابقة."
+    )
+    field.widget.attrs["data-review-asset"] = ""
+
+    location = complaint.location
+    measured_queryset = original_queryset.select_related(
+        "asset_type", "asset_type__service"
+    )
+    has_location = location is not None and not location.empty
+
+    if has_location:
+        geometry = "location"
+        # بعض نسخ المشروع تربط أصل الطريق بمرجع مكاني خطي.
+        # نحسب المسافة من خط الطريق عند توفره، وإلا من نقطة الأصل.
+        try:
+            reference_field = original_queryset.model._meta.get_field(
+                "location_reference"
+            )
+            reference_field.related_model._meta.get_field("geometry")
+        except FieldDoesNotExist:
+            pass
+        else:
+            geometry = Coalesce(
+                "location_reference__geometry",
+                "location",
+                output_field=GeometryField(srid=4326),
+            )
+
+        measured_queryset = measured_queryset.annotate(
+            nearby_distance=Distance(geometry, location, spheroid=True)
+        )
+
+    candidates = []
+    counts = {}
+    if has_location:
+        nearby_queryset = measured_queryset.filter(
+            nearby_distance__lte=D(m=radius),
+            asset_type__is_active=True,
+            asset_type__service__is_active=True,
+        ).order_by("nearby_distance", "pk")
+
+        for asset in nearby_queryset:
+            service_id = asset.asset_type.service_id
+            if counts.get(service_id, 0) < limit:
+                candidates.append(asset)
+                counts[service_id] = counts.get(service_id, 0) + 1
+
+    # لا نخفي الأصل المرتبط سابقًا، حتى لو كان خارج نطاق الاقتراحات.
+    existing_id = complaint.asset_id
+    allowed_ids = {asset.pk for asset in candidates}
+    if existing_id is not None and existing_id not in allowed_ids:
+        existing = measured_queryset.filter(pk=existing_id).first()
+        if existing is not None:
+            candidates.append(existing)
+            allowed_ids.add(existing.pk)
+
+    labels = {}
+    for asset in candidates:
+        asset.is_existing_link = asset.pk == existing_id
+        label = asset_suggestion_label(asset)
+        labels[asset.pk] = label
+        form.nearby_asset_options.append({
+            "value": str(field.prepare_value(asset)),
+            "service_id": str(asset.asset_type.service_id),
+            "label": label,
+        })
+
+    # نطبق القيود على الخادم أيضًا، وليس على القائمة المرئية فقط.
+    field.queryset = measured_queryset.filter(pk__in=allowed_ids)
+    field.label_from_instance = lambda asset: labels.get(
+        asset.pk, asset_suggestion_label(asset)
+    )
+
+    # تحقق ModelChoiceField من مجموعة الخدمة المختارة عند POST.
+    # هذا يمنع تمرير أصل تابع لخدمة أخرى يدويًا.
+    if form.is_bound:
+        service_value = form.data.get(form.add_prefix("service"), "")
+        service_field = form.fields["service"]
+        try:
+            selected_service = service_field.clean(service_value)
+        except ValidationError:
+            field.queryset = field.queryset.none()
+        else:
+            if selected_service is None:
+                field.queryset = field.queryset.none()
+            else:
+                field.queryset = field.queryset.filter(
+                    asset_type__service_id=selected_service.pk
+                )
+
+
+class ComplaintReviewForm(BaseComplaintReviewForm):
+    """الإبقاء على فحص وحفظ النموذج الأصلي مع تضييق اقتراحات الأصل."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        configure_nearby_assets(self)
 
 
 def get_work_order(complaint):
@@ -107,6 +242,7 @@ def complaint_detail(request, reference_number):
             "category",
             "asset",
             "neighborhood",
+            "feedback",
         ),
         reference_number=reference_number,
     )
@@ -447,6 +583,9 @@ def complaint_detail(request, reference_number):
         and work_order is None
     )
 
+    # العلاقة OneToOne محمّلة مع البلاغ؛ غياب التقييم لا يسبب خطأ.
+    citizen_feedback = getattr(complaint, "feedback", None)
+
     history_entries = (
         complaint.history
         .select_related("actor")
@@ -460,10 +599,13 @@ def complaint_detail(request, reference_number):
             "complaint": complaint,
             "work_order": work_order,
             "review_form": review_form,
+            "nearby_asset_options": review_form.nearby_asset_options,
+            "nearby_asset_radius": review_form.nearby_asset_radius,
             "assignment_form": assignment_form,
             "can_review": can_review,
             "can_assign": can_assign,
             "history_entries": history_entries,
+            "citizen_feedback": citizen_feedback,
             "maptiler_api_key": getattr(
                 settings,
                 "MAPTILER_API_KEY",

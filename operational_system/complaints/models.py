@@ -112,6 +112,29 @@ class Complaint(models.Model):
         verbose_name="آخر تحديث",
     )
 
+    def detect_exact_asset_id(self, using=None):
+        """ربط نقطة متطابقة تمامًا بأصل واحد من الخدمة نفسها فقط."""
+        location = self.location
+        if not self.service_id or location is None or location.empty:
+            return None
+
+        # الوصول للنموذج عبر العلاقة يتجنب الاستيراد الدائري بين التطبيقات.
+        AssetModel = self._meta.get_field("asset").related_model
+        matching_ids = list(
+            AssetModel.objects.using(using)
+            .filter(
+                asset_type__service_id=self.service_id,
+                asset_type__is_active=True,
+                asset_type__service__is_active=True,
+                location__equals=location,
+            )
+            .order_by("pk")
+            .values_list("pk", flat=True)[:2]
+        )
+
+        # إذا اشترك أصلان في النقطة، يختار الموظف من القائمة الحالية.
+        return matching_ids[0] if len(matching_ids) == 1 else None
+
     def detect_neighborhood_id(self, location, using=None):
         """تحديد الحي من حدود الأحياء النشطة، دون تخمين أقرب حي."""
         if location is None or location.empty:
@@ -196,6 +219,13 @@ class Complaint(models.Model):
             )
             if update_fields is not None:
                 update_fields.add("neighborhood")
+
+        # مرة واحدة عند إنشاء البلاغ فقط. لا نغيّر اختيار الموظف لاحقًا،
+        # ولا نعيد ربط أصل اختار الموظف إزالته أثناء المراجعة.
+        if self._state.adding and self.asset_id is None:
+            self.asset_id = self.detect_exact_asset_id(using=using)
+            if update_fields is not None and self.asset_id is not None:
+                update_fields.add("asset")
 
         super().save(
             force_insert=force_insert,

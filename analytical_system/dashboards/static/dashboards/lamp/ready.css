@@ -1,0 +1,150 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+
+  display: grid;
+  place-items: center;
+
+  padding: 24px;
+
+  background:
+    radial-gradient(
+      circle at top,
+      rgba(255, 171, 61, 0.08),
+      transparent 55%
+    ),
+    #0c0e12;
+
+  color: #eef2f8;
+  font-family: Tahoma, "Segoe UI", sans-serif;
+}
+
+.welcome-card {
+  width: 100%;
+  max-width: 580px;
+
+  padding: 44px 36px;
+
+  text-align: center;
+
+  background: rgba(21, 25, 32, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 28px;
+
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
+}
+
+.brand {
+  display: inline-block;
+
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.brand span {
+  color: #ffab3d;
+}
+
+.eyebrow {
+  margin: 8px 0 30px;
+
+  color: #aeb8c7;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.success-icon {
+  width: 72px;
+  height: 72px;
+
+  margin: 0 auto 24px;
+
+  display: grid;
+  place-items: center;
+
+  color: #ffab3d;
+  background: rgba(255, 171, 61, 0.1);
+
+  border: 1px solid rgba(255, 171, 61, 0.25);
+  border-radius: 50%;
+}
+
+.success-icon svg {
+  width: 34px;
+  height: 34px;
+}
+
+h1 {
+  margin: 0 0 18px;
+
+  font-size: 25px;
+  line-height: 1.7;
+}
+
+.greeting {
+  margin: 0 0 14px;
+
+  color: #d6deea;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.greeting strong {
+  color: #ffcb80;
+}
+
+.description {
+  margin: 0 auto 28px;
+
+  max-width: 430px;
+
+  color: #aeb8c7;
+  font-size: 14px;
+  line-height: 2;
+}
+
+button {
+  padding: 12px 28px;
+
+  border: none;
+  border-radius: 12px;
+
+  background: linear-gradient(
+    135deg,
+    #ffab3d,
+    #d48b28
+  );
+
+  color: #101318;
+  font: inherit;
+  font-weight: 700;
+
+  cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(1.08);
+}
+
+button:focus-visible {
+  outline: 2px solid #ffcb80;
+  outline-offset: 5px;
+}
+
+@media (max-width: 480px) {
+  .welcome-card {
+    padding: 32px 22px;
+  }
+
+  h1 {
+    font-size: 21px;
+  }
+}

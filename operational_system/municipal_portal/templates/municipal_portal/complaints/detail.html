@@ -785,6 +785,134 @@
             font-size: 18px;
         }
     }
+
+    .cd-card--feedback {
+        grid-column: 1 / -1;
+        padding: clamp(24px, 4vw, 36px);
+        border-color: #d5e6da;
+        background: linear-gradient(180deg, #f8fcf9 0%, #ffffff 170px);
+        scroll-margin-top: 110px;
+    }
+
+    .cd-card--feedback::before {
+        content: "";
+        display: block;
+        width: 40px;
+        height: 4px;
+        margin: 0 auto 18px;
+        border-radius: 999px;
+        background: #cfa342;
+    }
+
+    .cd-card--feedback h2 {
+        justify-content: center;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        color: #1e5c3e;
+        font-size: 21px;
+        text-align: center;
+    }
+
+    .cd-feedback-subtitle {
+        margin: 8px 0 24px;
+        color: var(--cd-muted);
+        font-size: 14px;
+        line-height: 1.8;
+        text-align: center;
+    }
+
+    .cd-feedback-body {
+        width: 100%;
+        max-width: 680px;
+        margin-inline: auto;
+    }
+
+    .cd-feedback-score {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        margin: 0 0 26px;
+        text-align: center;
+    }
+
+    .cd-feedback-stars {
+        display: inline-flex;
+        justify-content: center;
+        gap: 8px;
+        color: #d8e0da;
+        font-size: 42px;
+        line-height: 1.2;
+        direction: ltr;
+    }
+
+    .cd-feedback-stars .is-filled {
+        color: #cfa342;
+    }
+
+    .cd-feedback-score strong {
+        padding: 6px 18px;
+        border: 1px solid #dcecdf;
+        border-radius: 999px;
+        background: #eef7f0;
+        color: #237447;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .cd-feedback-comment {
+        direction: rtl;
+        text-align: right;
+        padding: 20px 22px;
+        border: 1px solid #e0ece3;
+        border-radius: 16px;
+        background: #f5f9f6;
+        color: #34513f;
+        line-height: 1.9;
+        overflow-wrap: anywhere;
+    }
+
+    .cd-feedback-comment h3 {
+        margin: 0 0 10px;
+        color: #234c34;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .cd-feedback-comment > div {
+        font-size: 15px;
+        direction: rtl;
+        text-align: right;
+        unicode-bidi: isolate;
+    }
+
+    .cd-feedback-date {
+        margin: 18px 0 0;
+        color: var(--cd-muted);
+        font-size: 13px;
+        line-height: 1.8;
+        text-align: center;
+    }
+
+    .cd-card--feedback > .cd-note {
+        max-width: 680px;
+        margin: 22px auto 0;
+        text-align: center;
+    }
+
+    @media (max-width: 480px) {
+        .cd-feedback-stars {
+            gap: 6px;
+            font-size: 36px;
+        }
+
+        .cd-feedback-comment {
+            padding: 16px;
+        }
+    }
+
 </style>
 
 {% if complaint.location %}
@@ -883,7 +1011,7 @@
                     <div>
                         <dt>الأصل المرتبط</dt>
                         <dd>
-                            {{ complaint.asset|default:"غير محدد" }}
+                            {% if complaint.asset %}{{ complaint.asset.name_ar|default:complaint.asset.asset_type.name_ar }} — {{ complaint.asset.asset_code }}{% else %}غير محدد{% endif %}
                         </dd>
                     </div>
 
@@ -1267,6 +1395,54 @@
                 {% endif %}
             </section>
 
+    <section
+        class="cd-card cd-card--feedback"
+        id="citizen-feedback"
+        aria-labelledby="citizen-feedback-title"
+    >
+        <h2 id="citizen-feedback-title">تقييم المواطن</h2>
+
+        {% if citizen_feedback %}
+            <p class="cd-feedback-subtitle">مستوى الرضا عن معالجة البلاغ</p>
+
+            <div class="cd-feedback-body">
+                <p class="cd-feedback-score">
+                    <span class="cd-feedback-stars" aria-hidden="true">
+                        {% for star in "12345" %}
+                            <span{% if forloop.counter <= citizen_feedback.rating %} class="is-filled"{% endif %}>★</span>
+                        {% endfor %}
+                    </span>
+                    <strong>{{ citizen_feedback.rating }} من 5</strong>
+                </p>
+
+                <div class="cd-feedback-comment" dir="rtl">
+                    <h3>ملاحظات المواطن</h3>
+                    {% if citizen_feedback.comment %}
+                        <div>{{ citizen_feedback.comment|linebreaksbr }}</div>
+                    {% else %}
+                        <div>لم يضف المواطن ملاحظات.</div>
+                    {% endif %}
+                </div>
+
+                <p class="cd-feedback-date">
+                    تاريخ التقييم:
+                    <time datetime="{{ citizen_feedback.created_at|date:'c' }}">
+                        <bdi>{{ citizen_feedback.created_at|date:"Y/m/d — H:i" }}</bdi>
+                    </time>
+                </p>
+            </div>
+        {% elif complaint.status == "resolved" or complaint.status == "closed" %}
+            <p class="cd-note">
+                لم يرسل المواطن تقييمًا لهذا البلاغ حتى الآن.
+            </p>
+        {% else %}
+            <p class="cd-note">
+                سيظهر التقييم هنا بعد اكتمال معالجة البلاغ
+                وإرسال المواطن لتقييمه.
+            </p>
+        {% endif %}
+    </section>
+
     {% if can_assign and assignment_form.assigned_to.field.queryset.exists %}
         <dialog
             id="assignmentDialog"
@@ -1624,6 +1800,8 @@
 })();
 </script>
 
+{{ nearby_asset_options|json_script:"nearby-asset-options" }}
+
 <script>
 (function () {
     function initializeReviewFilters() {
@@ -1648,9 +1826,25 @@
             option => option.cloneNode(true)
         );
 
-        const allAssets = Array.from(asset.options).map(
-            option => option.cloneNode(true)
+        const assetOptionsData = document.getElementById(
+            "nearby-asset-options"
         );
+        const suggestions = assetOptionsData
+            ? JSON.parse(assetOptionsData.textContent || "[]")
+            : null;
+
+        // data-service-id هنا مستقل عن طريقة رسم widget في النموذج الأصلي.
+        // عند وجود الملفين المحدثين نستخدم اقتراحات الخادم فقط.
+        const allAssets = suggestions === null
+            ? Array.from(asset.options).map(option => option.cloneNode(true))
+            : [
+                new Option("لا يوجد أصل مسجل مطابق / دون ربط", ""),
+                ...suggestions.map(item => {
+                    const option = new Option(item.label, item.value);
+                    option.dataset.serviceId = item.service_id;
+                    return option;
+                })
+            ];
 
         function updateOptions(select, allOptions, serviceId) {
             const previousValue = select.value;
@@ -1717,10 +1911,12 @@
                     "يلزم إضافة تصنيف قبل حفظ المراجعة.";
             } else if (assetCount === 0) {
                 message.textContent =
-                    "لا توجد أصول متاحة لهذه الخدمة. " +
+                    "لا توجد أصول قريبة مطابقة لهذه الخدمة ضمن {{ nearby_asset_radius|default:300 }} متر. " +
                     "يمكن حفظ المراجعة دون ربط أصل.";
             } else {
-                message.textContent = "";
+                message.textContent =
+                    "اختر الأصل بعد التحقق من الاسم والرمز والمسافة، " +
+                    "أو اترك البلاغ دون ربط إذا لم تجد أصلًا مطابقًا.";
             }
         }
 
