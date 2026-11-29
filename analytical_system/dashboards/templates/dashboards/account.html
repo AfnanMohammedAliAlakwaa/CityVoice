@@ -1,0 +1,15 @@
+{% extends "dashboards/base_analytics.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+  <div class="heading"><h1>{{ title }}</h1><a class="button secondary" href="{% url 'analytical_auth:users' %}">العودة للمستخدمين</a></div>
+  {% if account %}<p class="source"><bdi>{{ account.username }}</bdi></p>{% endif %}
+  {% if show_account_actions %}
+  <div class="actions">
+    <a class="button secondary" href="{% url 'analytical_auth:user_permissions' account.pk %}">تحديد الصفحات</a>
+    <a class="button secondary" href="{% url 'analytical_auth:user_reset' account.pk %}">إعادة تعيين كلمة المرور</a>
+  </div>
+  {% endif %}
+  <form method="post" class="card account-form">
+    {% csrf_token %}{{ form.as_p }}<button class="button" type="submit">حفظ</button>
+  </form>
+{% endblock %}

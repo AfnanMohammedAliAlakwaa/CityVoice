@@ -1,0 +1,17 @@
+{% extends "dashboards/base_analytics.html" %}
+{% block title %}نظرة عامة{% endblock %}
+{% block content %}
+  <div class="heading"><h1>نظرة عامة</h1>{% include "dashboards/_source.html" %}</div>
+  {% include "dashboards/_filters.html" %}
+  {% if data_error %}
+    <p class="notice warning">تعذّرت قراءة مستودع البيانات.</p>
+  {% elif result.has_data %}
+    {% include "dashboards/_metrics.html" %}
+    {% include "dashboards/_trend.html" %}
+  {% elif result %}
+    <p class="notice">لا توجد بلاغات أو أوامر عمل في الفترة المحددة.</p>
+  {% endif %}
+  <div class="actions">
+    {% for route, title, icon in analytics_links %}{% if route == 'analysis' %}<a class="button" href="{% url 'analytical_auth:analysis' %}">فتح التحليلات</a>{% endif %}{% endfor %}
+  </div>
+{% endblock %}

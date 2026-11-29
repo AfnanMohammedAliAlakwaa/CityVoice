@@ -1,0 +1,41 @@
+{% extends "dashboards/base_analytics.html" %}
+{% load l10n %}
+{% block title %}التحليلات{% endblock %}
+{% block content %}
+  <h1>التحليلات</h1>
+  <div class="heading">
+    <nav class="tabs" aria-label="مصدر التحليلات">
+      <a href="{% url 'analytical_auth:analysis' %}?mode=operations" {% if operational %}aria-current="page"{% endif %}>متابعة التشغيل</a>
+      <a href="{% url 'analytical_auth:analysis' %}" {% if not operational %}aria-current="page"{% endif %}>الأداء التاريخي</a>
+    </nav>
+    {% if operational %}<p class="source">المصدر · قاعدة التشغيل</p>{% else %}{% include "dashboards/_source.html" %}{% endif %}
+  </div>
+  {% if operational %}
+    <p class="notice">متابعة التشغيل تصبح متاحة بعد ربط قاعدة التشغيل. التقارير ستعرض البيانات اليومية والأسبوعية من مصدرها.</p>
+  {% else %}
+    {% include "dashboards/_filters.html" %}
+    {% if data_error %}
+      <p class="notice warning">تعذّرت قراءة مستودع البيانات.</p>
+    {% elif result.has_data %}
+      {% include "dashboards/_metrics.html" %}
+      {% if result.series %}{% include "dashboards/_trend.html" %}{% endif %}
+      <div class="panels">
+        {% for title, rows in result.panels %}
+        <section class="card">
+          <h2>{{ title }}</h2>
+          {% with high=rows.0.1 %}
+          <ul class="bars">
+            {% for label, count in rows %}
+              <li><span>{{ label }}</span><b>{{ count }}</b><meter min="0" max="{{ high|unlocalize }}" value="{{ count|unlocalize }}" aria-label="{{ label }}"></meter></li>
+            {% empty %}<li>لا توجد سجلات مطابقة.</li>{% endfor %}
+          </ul>
+          {% endwith %}
+        </section>
+        {% endfor %}
+      </div>
+      <div class="actions"><a class="button secondary" href="?{{ export_query }}">تصدير CSV</a></div>
+    {% elif result %}
+      <p class="notice">لا توجد سجلات تطابق الفلاتر المحددة.</p>
+    {% endif %}
+  {% endif %}
+{% endblock %}

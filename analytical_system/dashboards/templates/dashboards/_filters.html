@@ -1,0 +1,10 @@
+<form method="get" class="filters card">
+  {% if operational %}<input type="hidden" name="mode" value="operations">{% endif %}
+  {% for field in filters %}
+  <div class="field {% if field.name == 'start' or field.name == 'end' %}custom-date{% endif %}">
+    {{ field.label_tag }}{{ field }}{{ field.errors }}
+  </div>
+  {% endfor %}
+  <button class="button" type="submit">تطبيق</button>
+  {% if filters.non_field_errors %}<div class="filter-errors">{{ filters.non_field_errors }}</div>{% endif %}
+</form>

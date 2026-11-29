@@ -1,0 +1,11 @@
+{% if result.metrics %}
+<div class="metrics">
+  {% for item in result.metrics %}
+  <article class="card metric">
+    <h2>{{ item.label }}</h2>
+    <strong>{{ item.value|default_if_none:"—" }}{% if item.value != None and item.unit %} <small>{{ item.unit }}</small>{% endif %}</strong>
+    {% if item.note %}<p>{{ item.note }}</p>{% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% endif %}

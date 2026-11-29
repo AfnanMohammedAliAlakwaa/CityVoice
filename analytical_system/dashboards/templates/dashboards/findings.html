@@ -1,0 +1,24 @@
+{% extends "dashboards/base_analytics.html" %}
+{% block title %}النتائج والتوصيات{% endblock %}
+{% block content %}
+  <div class="heading"><h1>النتائج والتوصيات</h1>{% include "dashboards/_source.html" %}</div>
+  {% include "dashboards/_filters.html" %}
+  {% if data_error %}
+    <p class="notice warning">تعذّرت قراءة مستودع البيانات.</p>
+  {% elif result.items %}
+    <p class="source">الفترة {{ result.start|date:"Y/m/d" }} إلى {{ result.end|date:"Y/m/d" }} مقارنة بالفترة السابقة المساوية.</p>
+    {% for item in result.items %}
+    <div class="panels">
+      <article class="card">
+        <h2>{{ item.title }}</h2>
+        <table><thead><tr><th scope="col">الفترة</th><th scope="col">القيمة</th><th scope="col">حجم العينة</th></tr></thead>
+        <tbody><tr><td>الحالية</td><td>{{ item.later }} {{ item.unit }}</td><td>{{ item.after_count }}</td></tr>
+        <tr><td>السابقة</td><td>{{ item.earlier }} {{ item.unit }}</td><td>{{ item.before_count }}</td></tr></tbody></table>
+      </article>
+      <article class="card"><h2>التوصية</h2><p>{{ item.recommendation }}</p></article>
+    </div>
+    {% endfor %}
+  {% elif result %}
+    <p class="notice">لا توجد توصية لهذا الاختيار. تتطلب قاعدة المقارنة خمسة سجلات صالحة على الأقل في كل فترة.</p>
+  {% endif %}
+{% endblock %}

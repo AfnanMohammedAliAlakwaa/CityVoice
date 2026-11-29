@@ -1,0 +1,159 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b1220">
+    <title>لوحة التحليل | CityVoice</title>
+    <link rel="stylesheet" href="{% static 'dashboards/analytics/dashboard.css' %}">
+    <script defer src="{% static 'dashboards/analytics/dashboard.js' %}"></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+        <a class="brand" href="{% url 'analytical_auth:dashboard' %}">
+            <span class="brand-mark">CV</span>
+            <span><strong>CityVoice</strong><small>نظام التحليل ودعم القرار</small></span>
+        </a>
+
+        <div class="nav-caption">مساحة العمل</div>
+        <nav class="main-nav" aria-label="القائمة الرئيسية">
+            <a class="nav-link active" href="{% url 'analytical_auth:dashboard' %}">
+                <span class="nav-icon">▦</span><span>نظرة عامة</span>
+            </a>
+            <div class="nav-link disabled" aria-disabled="true"><span class="nav-icon">▤</span><span>تحليل البلاغات</span><em>قريبًا</em></div>
+            <div class="nav-link disabled" aria-disabled="true"><span class="nav-icon">⚒</span><span>تحليل الصيانة</span><em>قريبًا</em></div>
+            <div class="nav-link disabled" aria-disabled="true"><span class="nav-icon">◇</span><span>تحليل الأصول</span><em>قريبًا</em></div>
+            <div class="nav-link disabled" aria-disabled="true"><span class="nav-icon">⌖</span><span>التحليل الجغرافي</span><em>قريبًا</em></div>
+            <div class="nav-link disabled" aria-disabled="true"><span class="nav-icon">⌁</span><span>الاتجاهات والأداء</span><em>قريبًا</em></div>
+            <div class="nav-link disabled" aria-disabled="true"><span class="nav-icon">✧</span><span>النتائج والتوصيات</span><em>قريبًا</em></div>
+        </nav>
+
+        <div class="nav-caption system-caption">إدارة البيانات</div>
+        <div class="nav-link disabled" aria-disabled="true"><span class="nav-icon">▣</span><span>حالة مستودع البيانات</span><em>قريبًا</em></div>
+
+        <div class="sidebar-bottom">
+            <div class="secure-note"><span class="secure-dot"></span><span>وصول مقيّد<br><small>للمستخدمين المخوّلين</small></span></div>
+            <form method="post" action="{% url 'analytical_auth:logout' %}">
+                {% csrf_token %}
+                <button class="logout-button" type="submit"><span>↪</span> تسجيل الخروج</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <button class="menu-toggle" id="menuToggle" type="button" aria-label="فتح القائمة">☰</button>
+            <div class="breadcrumb"><span>CityVoice</span><b>/</b><strong>نظرة عامة</strong></div>
+            <div class="topbar-user"><span class="live-indicator"></span><span>النظام التحليلي</span><span class="user-avatar">{{ request.user.username|slice:":1"|upper }}</span></div>
+        </header>
+
+        <section class="page-heading">
+            <div>
+                <div class="eyebrow">مركز ذكاء الأعمال ودعم القرار</div>
+                <h1>لوحة الأداء البلدية</h1>
+                <p>رؤية موحّدة للبلاغات وأعمال الصيانة والأداء التشغيلي.</p>
+            </div>
+            <div class="heading-date"><span class="calendar-icon">▦</span><span>تاريخ العرض</span><strong>{{ today|date:"Y/m/d" }}</strong></div>
+        </section>
+
+        {% if filter_error %}<div class="notice notice-warning">{{ filter_error }}</div>{% endif %}
+        {% if data_error %}
+            <div class="notice notice-error"><strong>تعذّر قراءة مستودع البيانات.</strong> تحقق من تشغيل PostgreSQL ووجود جداول المستودع وتطبيق الترحيلات. لم يتم عرض أرقام افتراضية.</div>
+        {% elif not has_data %}
+            <div class="notice notice-info"><strong>الواجهة جاهزة، ولا توجد سجلات تحليلية ضمن النطاق المحدد.</strong> ستظهر المؤشرات والرسوم بعد تحميل البيانات إلى Data Warehouse. لا تُستخدم بيانات تجريبية في هذه اللوحة.</div>
+        {% endif %}
+
+        <section class="filter-panel" aria-label="فلاتر لوحة التحليل">
+            <div class="filter-title"><span>⚙</span><div><strong>تصفية البيانات</strong><small>طبّق النطاق الزمني والخدمة على المؤشرات المتاحة</small></div></div>
+            <form method="get" class="filter-form">
+                <label>من تاريخ<input type="date" name="start_date" value="{{ start_date }}"></label>
+                <label>إلى تاريخ<input type="date" name="end_date" value="{{ end_date }}"></label>
+                <label class="service-filter">الخدمة
+                    <select name="service">
+                        <option value="">جميع الخدمات</option>
+                        {% for service in services %}
+                            <option value="{{ service.pk }}" {% if selected_service == service.pk|stringformat:"s" %}selected{% endif %}>{{ service.service_name_ar }} — {{ service.category_name_ar }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <button class="apply-button" type="submit">تطبيق الفلاتر <span>←</span></button>
+                <a class="reset-button" href="{% url 'analytical_auth:dashboard' %}">إعادة ضبط</a>
+            </form>
+        </section>
+
+        <section class="section-block">
+            <div class="section-heading"><div><h2>مؤشرات الأداء الرئيسية</h2><p>مقاييس تشغيلية وتحليلية محسوبة من مستودع البيانات</p></div><span class="section-tag">KPIs</span></div>
+            <div class="kpi-grid">
+                {% for item in kpis %}
+                    <article class="kpi-card">
+                        <div class="kpi-top"><span class="kpi-icon {{ item.tone }}">{{ item.icon }}</span><span class="kpi-indicator"></span></div>
+                        <div class="kpi-label">{{ item.label }}</div>
+                        <div class="kpi-value">{{ item.value }}</div>
+                        <div class="kpi-note">{{ item.note }}</div>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="analytics-grid section-block">
+            <article class="panel trend-panel">
+                <div class="panel-heading"><div><h2>اتجاه البلاغات وأوامر العمل</h2><p>مقارنة شهرية لعدد البلاغات وأوامر العمل المكتملة</p></div><span class="panel-icon">⌁</span></div>
+                {% if trend_labels %}
+                    <div class="chart-legend"><span><i class="legend-dot complaints-dot"></i> البلاغات</span><span><i class="legend-dot completed-dot"></i> أوامر العمل المكتملة</span></div>
+                    <div class="chart-wrap"><canvas id="trendChart" aria-label="رسم اتجاه البلاغات وأوامر العمل" role="img"></canvas></div>
+                    {{ trend_labels|json_script:"trend-labels" }}
+                    {{ trend_complaints|json_script:"trend-complaints" }}
+                    {{ trend_completed|json_script:"trend-completed" }}
+                {% else %}
+                    <div class="empty-chart"><span>⌁</span><strong>لا توجد بيانات زمنية للعرض</strong><small>سيظهر الاتجاه بعد تحميل سجلات مؤرخة في مستودع البيانات.</small></div>
+                {% endif %}
+            </article>
+
+            <article class="panel service-panel">
+                <div class="panel-heading"><div><h2>البلاغات حسب الخدمة</h2><p>أعلى الخدمات من حيث عدد البلاغات</p></div><span class="panel-icon">▤</span></div>
+                {% if service_rows %}
+                    <div class="bar-list">
+                        {% for row in service_rows %}
+                            <div class="bar-row"><div class="bar-meta"><span>{{ row.label }}</span><strong>{{ row.total|floatformat:0 }}</strong></div><div class="bar-track"><span style="width: {{ row.width }}%"></span></div></div>
+                        {% endfor %}
+                    </div>
+                {% else %}<div class="empty-inline">لا توجد بيانات خدمات ضمن الفلاتر الحالية.</div>{% endif %}
+            </article>
+        </section>
+
+        <section class="analytics-grid lower-grid section-block">
+            <article class="panel">
+                <div class="panel-heading"><div><h2>المناطق الأكثر ورودًا للبلاغات</h2><p>ترتيب الأحياء حسب عدد البلاغات المسجلة</p></div><span class="panel-icon">⌖</span></div>
+                {% if area_rows %}
+                    <div class="table-wrap"><table><thead><tr><th>الحي</th><th>المديرية</th><th>البلاغات</th></tr></thead><tbody>
+                    {% for row in area_rows %}<tr><td>{{ row.label }}</td><td>{{ row.district }}</td><td><strong>{{ row.total }}</strong></td></tr>{% endfor %}
+                    </tbody></table></div>
+                {% else %}<div class="empty-inline">لا تتوفر بيانات مواقع مرتبطة بالبلاغات.</div>{% endif %}
+            </article>
+            <article class="panel">
+                <div class="panel-heading"><div><h2>أوامر العمل حسب الحالة</h2><p>توزيع أوامر العمل في النطاق المحدد</p></div><span class="panel-icon">⚒</span></div>
+                {% if status_rows %}
+                    <div class="bar-list status-list">
+                        {% for row in status_rows %}<div class="bar-row"><div class="bar-meta"><span>{{ row.label }}</span><strong>{{ row.total }}</strong></div><div class="bar-track"><span style="width: {{ row.width }}%"></span></div></div>{% endfor %}
+                    </div>
+                {% else %}<div class="empty-inline">لا توجد أوامر عمل مسجلة ضمن الفلاتر الحالية.</div>{% endif %}
+            </article>
+        </section>
+
+        <section class="etl-strip section-block">
+            <div class="etl-symbol">▣</div>
+            <div class="etl-copy"><strong>حالة تحديث مستودع البيانات</strong>
+                {% if last_etl %}<span>آخر تشغيل: {{ last_etl.started_at|date:"Y/m/d H:i" }} · {{ last_etl.get_status_display }} · السجلات المحمّلة: {{ last_etl.rows_loaded }} · المرفوضة: {{ last_etl.rows_rejected }}</span>
+                {% else %}<span>لم يُسجّل تشغيل ETL حتى الآن، أو لا توجد سجلات تشغيل متاحة.</span>{% endif %}
+            </div>
+            <span class="etl-badge {% if last_etl.status == 'succeeded' %}success{% elif last_etl.status == 'failed' %}danger{% else %}neutral{% endif %}">{% if last_etl %}{{ last_etl.get_status_display }}{% else %}غير متاح{% endif %}</span>
+        </section>
+
+        <footer class="page-footer"><span>CityVoice · نظام التحليل ودعم القرار</span><span>تعرض هذه اللوحة البيانات المتاحة في مستودع البيانات فقط.</span></footer>
+    </main>
+</div>
+<div class="sidebar-scrim" id="sidebarScrim"></div>
+</body>
+</html>

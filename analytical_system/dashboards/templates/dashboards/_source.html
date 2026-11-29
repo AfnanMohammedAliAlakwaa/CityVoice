@@ -1,0 +1,4 @@
+<p class="source">المصدر · مستودع البيانات
+{% if last_load %}<span>آخر تحميل ناجح · {{ last_load.finished_at|default:last_load.started_at|date:"Y/m/d H:i" }}</span>
+{% else %}<span>لا يوجد تحميل ناجح مسجل</span>{% endif %}
+</p>

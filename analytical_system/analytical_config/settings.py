@@ -176,7 +176,7 @@ CSRF_COOKIE_NAME = "cityvoice_analytics_csrftoken"
 # سنضيف المسارات المقابلة عند تجهيز صفحة الدخول.
 LOGIN_URL = "analytical_auth:login"
 
-LOGIN_REDIRECT_URL = "analytical_auth:ready"
+LOGIN_REDIRECT_URL = "analytical_auth:dashboard"
 
 LOGOUT_REDIRECT_URL = "analytical_auth:login"
 

@@ -1,0 +1,12 @@
+<section class="card trend">
+  <h2>البلاغات الواردة وأوامر العمل المكتملة</h2>
+  <canvas class="trend-canvas" role="img" aria-label="الاتجاه الزمني للبلاغات وأوامر العمل"></canvas>
+  {{ result.series|json_script:"trend-series" }}
+  <div class="legend"><span>البلاغات الواردة</span><span>أوامر العمل المكتملة</span></div>
+  <details>
+    <summary>عرض البيانات في جدول</summary>
+    <div class="scroll"><table><thead><tr><th scope="col">التاريخ</th><th scope="col">البلاغات الواردة</th><th scope="col">الأوامر المكتملة</th></tr></thead>
+      <tbody>{% for date, received, completed in result.series %}<tr><td dir="ltr">{{ date }}</td><td>{{ received }}</td><td>{{ completed }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+</section>

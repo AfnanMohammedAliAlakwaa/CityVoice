@@ -1,0 +1,47 @@
+{% extends "dashboards/base_analytics.html" %}
+{% block title %}المستخدمون والصلاحيات{% endblock %}
+{% block content %}
+  <h1>المستخدمون والصلاحيات</h1>
+  <p class="source">حسابات النظام التحليلي</p>
+  <nav class="tabs" aria-label="إدارة الحسابات">
+    <a href="?tab=users" {% if tab == 'users' %}aria-current="page"{% endif %}>المستخدمون</a>
+    <a href="?tab=permissions" {% if tab == 'permissions' %}aria-current="page"{% endif %}>الصلاحيات</a>
+    <a href="?tab=activity" {% if tab == 'activity' %}aria-current="page"{% endif %}>سجل النشاط</a>
+  </nav>
+  {% if tab == 'activity' %}
+    <form method="get" class="filters card">
+      <input type="hidden" name="tab" value="activity">
+      {% for field in filters %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+      <button class="button" type="submit">تطبيق</button>
+    </form>
+    <section class="card scroll">
+      {% if events %}
+      <table><thead><tr><th scope="col">التاريخ والوقت</th><th scope="col">المستخدم</th><th scope="col">الإجراء</th><th scope="col">الحساب المعني</th></tr></thead>
+      <tbody>{% for event in events %}<tr><td><bdi>{{ event.at|date:"Y/m/d H:i" }}</bdi></td><td>{{ event.actor }}</td><td>{{ event.action }}</td><td>{{ event.target|default:"—" }}</td></tr>{% endfor %}</tbody></table>
+      {% else %}<p>لا توجد أحداث مطابقة.</p>{% endif %}
+    </section>
+  {% else %}
+    <div class="heading">
+      <form method="get" class="search"><input type="hidden" name="tab" value="{{ tab }}">
+        <label for="account-search">البحث بالاسم أو اسم المستخدم</label>
+        <input id="account-search" name="q" value="{{ query }}" maxlength="150">
+        <button class="button secondary" type="submit">بحث</button>
+      </form>
+      {% if tab == 'users' %}<a class="button" href="{% url 'analytical_auth:user_create' %}">إضافة مستخدم</a>{% endif %}
+    </div>
+    <section class="card scroll">
+      <table><thead><tr><th scope="col">الاسم</th><th scope="col">اسم المستخدم</th><th scope="col">الدور</th><th scope="col">الحالة</th><th scope="col">آخر دخول</th><th scope="col">الإجراء</th></tr></thead>
+      <tbody>{% for account, role, editable in accounts %}<tr>
+        <td>{{ account.get_full_name|default:"—" }}</td><td><bdi>{{ account.username }}</bdi></td><td>{{ role }}</td>
+        <td>{% if account.is_active %}نشط{% else %}غير نشط{% endif %}</td>
+        <td>{{ account.last_login|date:"Y/m/d H:i"|default:"—" }}</td>
+        <td>{% if editable %}{% if tab == 'permissions' %}
+          <a class="button secondary" href="{% url 'analytical_auth:user_permissions' account.pk %}">تحديد الصفحات</a>
+        {% else %}
+          <a class="button secondary" href="{% url 'analytical_auth:user_edit' account.pk %}">إدارة الحساب</a>
+        {% endif %}{% else %}—{% endif %}</td>
+      </tr>{% empty %}<tr><td colspan="6">لا توجد حسابات مطابقة.</td></tr>{% endfor %}</tbody></table>
+    </section>
+  {% endif %}
+  {% include "dashboards/_pagination.html" %}
+{% endblock %}

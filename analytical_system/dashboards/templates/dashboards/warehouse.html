@@ -1,0 +1,29 @@
+{% extends "dashboards/base_analytics.html" %}
+{% block title %}مستودع البيانات{% endblock %}
+{% block content %}
+  <h1>مستودع البيانات</h1>
+  {% if data_error %}<p class="notice warning">تعذّرت قراءة سجل التحميل.</p>{% else %}
+    {% if latest_run.status == 'failed' %}
+      <p class="notice warning">تعذّرت آخر محاولة تحميل.{% if last_load %} آخر تحميل ناجح موضح أدناه.{% endif %}</p>
+    {% endif %}
+    {% if last_load %}
+    <div class="metrics">
+      <section class="card metric"><h2>آخر تحديث ناجح</h2><strong dir="ltr">{{ last_load.finished_at|default:last_load.started_at|date:"Y/m/d H:i" }}</strong></section>
+      <section class="card metric"><h2>السجلات المحمّلة</h2><strong>{{ last_load.rows_loaded }}</strong></section>
+      <section class="card metric"><h2>السجلات المرفوضة</h2><strong>{{ last_load.rows_rejected }}</strong></section>
+    </div>
+    {% endif %}
+    <section class="card"><h2>سجل تحديثات البيانات</h2>
+      {% if page.object_list %}
+      <div class="scroll"><table>
+      <thead><tr><th scope="col">وقت التشغيل</th><th scope="col">الحالة</th><th scope="col">المحمّلة</th><th scope="col">المرفوضة</th></tr></thead>
+      <tbody>{% for run in page %}<tr>
+        <td><bdi>{{ run.started_at|date:"Y/m/d H:i" }}</bdi></td>
+        <td><span class="status {{ run.status }}">{{ run.get_status_display }}</span></td>
+        <td>{{ run.rows_loaded }}</td><td>{{ run.rows_rejected }}</td>
+      </tr>{% endfor %}</tbody></table></div>
+      {% include "dashboards/_pagination.html" %}
+      {% else %}<p>لا توجد عمليات تحميل مسجلة حتى الآن.</p>{% endif %}
+    </section>
+  {% endif %}
+{% endblock %}
