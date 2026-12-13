@@ -1,0 +1,99 @@
+<section class="task-section">
+    <h2>فريق الصيانة</h2>
+
+    <p>
+        {{ work_order.team.name|default:"إسناد فردي سابق" }}
+    </p>
+
+    <p>
+        المسؤول عن أمر العمل:
+        {{ work_order.assigned_to.get_full_name|default:work_order.assigned_to.username }}
+    </p>
+</section>
+
+{% if work_order.status == "completed" %}
+    <section class="task-section">
+        <h2>نتيجة الإنجاز</h2>
+
+        <p class="completion-notes">
+            {{ work_order.completion_notes }}
+        </p>
+
+        {% if work_order.completion_photo %}
+            <img
+                class="completion-image"
+                src="{{ work_order.completion_photo.url }}"
+                alt="صورة إنجاز أمر العمل"
+            >
+        {% endif %}
+    </section>
+
+{% elif can_manage_order %}
+    {% if work_order.status == "assigned" %}
+        <section class="task-section">
+            <h2>قبول المهمة</h2>
+
+            <form
+                method="post"
+                data-accept-task
+                action="{% url 'field_worker_portal:accept_task' work_order.pk %}"
+            >
+                {% csrf_token %}
+
+                <button
+                    class="task-primary-button"
+                    type="submit"
+                >
+                    قبول المهمة
+                </button>
+            </form>
+        </section>
+
+    {% elif work_order.status == "accepted" %}
+        <section class="task-section">
+            <h2>بدء التنفيذ</h2>
+
+            <form
+                method="post"
+                action="{% url 'field_worker_portal:start_task' work_order.pk %}"
+            >
+                {% csrf_token %}
+
+                <button
+                    class="task-primary-button task-primary-button--start"
+                    type="submit"
+                >
+                    بدء تنفيذ المهمة
+                </button>
+            </form>
+        </section>
+
+    {% elif work_order.status == "in_progress" %}
+        <section class="task-section task-completion-action">
+            <div class="task-completion-content">
+                <h2>إنجاز المهمة</h2>
+
+                <p>
+                    بعد الانتهاء من تنفيذ العمل، أضف
+                    الملاحظات وصورة ما بعد التنفيذ.
+                </p>
+            </div>
+
+            <a
+                class="task-completion-link"
+                href="{% url 'field_worker_portal:complete_task' work_order.pk %}"
+            >
+                تسجيل الإنجاز
+            </a>
+        </section>
+    {% endif %}
+
+{% else %}
+    <section class="task-section">
+        <p>
+            يمكنك الاطلاع على المهمة.
+            قبولها وتحديث تنفيذها متاحان لقائد الفريق
+            المسؤول عن أمر العمل.
+        </p>
+    </section>
+{% endif %}

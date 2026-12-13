@@ -1,0 +1,33 @@
+﻿ruleset_version,rule_code,implemented_policy,implementation_file
+cityvoice-dq-2.0,NORMALIZED_VALUE,Safe explicit code/number/boolean/outer whitespace normalization,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,INVALID_ID,Identity/reference must be a positive integer; no rounding or guessed ID,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,DUPLICATE_IDENTICAL,Identical repeated source identity collapsed once,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,DUPLICATE_CONFLICT,Conflicting source identity: all versions quarantined,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,DUPLICATE_BUSINESS_KEY,Ambiguous unique business key: all conflicting rows quarantined,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,INVALID_CODE,Required code outside explicit dictionary quarantined,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,INVALID_OPTIONAL_CODE,Unknown optional code omitted with warning; original source retained,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,INVALID_TEXT,Required name/reference missing or overlong; no truncation,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,INVALID_BOOLEAN,Only actual boolean or explicit true/false/1/0 representations accepted,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,INVALID_TIMESTAMP,"Required timestamp absent/naive/invalid, before 1900, after 2100 or future beyond 300-second clock tolerance",analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,OPTIONAL_TIMESTAMP_INVALID,Invalid optional timestamp omitted with warning,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,TIMESTAMP_ORDER,updated_at or event precedes its documented parent/start,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,MISSING_PARENT,Referenced source entity does not exist in accepted source set,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,RELATION_MISMATCH,Service/category/asset/team/queue/order relationship inconsistent,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,MISSING_HISTORY,No available action history for a non-submitted complaint; earliest-event metrics unknown,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,INVALID_HISTORY,History payload/action invalid; history-derived metrics marked incomplete,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,INVALID_FEEDBACK,"Rating outside integer 1..5, duplicate, orphan or inconsistent date",analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,INVALID_COMMENT,Overlong/non-text feedback comment omitted; valid rating preserved,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,INVALID_QUEUE,Invalid queue state/binding/timing; parent retained with unknown queue metrics,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,INVALID_ASSIGNMENT,"Invalid reassignment: summary marked incomplete, parent retained",analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,MISSING_MILESTONE,Required optional legacy milestone absent: no invented timestamp,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,STATE_MISMATCH,State and recorded milestones/result disagree; review required,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,INACTIVE_REFERENCE,Inactive historical reference retained; never treated as current availability,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,SPATIAL_UNCHECKED,District boundary absent/invalid/ambiguous; geographic scope not verified,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,SPATIAL_OUTSIDE,"Valid coordinates outside configured district: flag, do not relocate",analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,NEIGHBORHOOD_MISMATCH,Assigned neighborhood inconsistent with valid covering boundaries,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,NEIGHBORHOOD_CORRECTED,Unique official valid neighborhood used in warehouse only,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,NEIGHBORHOOD_AMBIGUOUS,Multiple/approximate candidates: no automatic neighborhood guess,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,BOUNDARY_UNUSABLE,"Boundary missing, empty, invalid or wrong SRID; do not repair source",analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,INVALID_COORDINATES,Missing/nonfinite/out-of-range/wrong-SRID point quarantined,analytical_system/warehouse/etl/quality.py
+cityvoice-dq-2.0,WAREHOUSE_REJECTION,Warehouse field/foreign-key/check constraint rejected destination row,analytical_system/warehouse/etl/load.py / report.py
+cityvoice-dq-2.0,RECONCILIATION_FAILED,Published current row counts must match successful upsert counts,analytical_system/warehouse/etl/load.py

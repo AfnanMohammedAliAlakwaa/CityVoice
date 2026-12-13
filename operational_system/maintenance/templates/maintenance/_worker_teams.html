@@ -1,0 +1,51 @@
+{% if team_memberships %}
+    <div class="worker-team-identity" dir="rtl">
+        {% for membership in team_memberships %}
+            <div class="worker-team-identity__item">
+                <strong>
+                    {{ membership.team.name }}
+                </strong>
+
+                <span class="worker-team-identity__role">
+                    {{ membership.get_role_display }}
+                </span>
+
+                {% if not membership.team.is_active %}
+                    <span>الفريق غير مفعّل</span>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+
+    <style>
+        .worker-team-identity {
+            width: calc(100% - 32px);
+            max-width: 960px;
+            box-sizing: border-box;
+            margin: 12px auto;
+            padding: 12px 16px;
+            border: 1px solid rgba(70, 130, 100, .25);
+            border-radius: 16px;
+            font: inherit;
+        }
+
+        .worker-team-identity__item {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .worker-team-identity__item + .worker-team-identity__item {
+            margin-top: 10px;
+        }
+
+        .worker-team-identity__role {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: rgba(50, 150, 100, .12);
+            font-weight: bold;
+        }
+    </style>
+{% endif %}

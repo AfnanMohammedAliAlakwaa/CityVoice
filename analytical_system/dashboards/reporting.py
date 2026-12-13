@@ -24,6 +24,11 @@ CONDITIONS = dict(FactWorkOrder.AssetConditionAfter.choices)
 REPAIRS = dict(FactWorkOrder.CompletionResult.choices)
 
 
+def current_records(model):
+    """Rows accepted in the latest source snapshot; archive stays available for audit."""
+    return model.objects.filter(is_current_source_record=True)
+
+
 class ReportFilters(forms.Form):
     kind = forms.ChoiceField(label='نوع التحليل', choices=TYPES, required=False)
     period = forms.ChoiceField(label='الفترة', choices=PERIODS, required=False)
@@ -37,10 +42,10 @@ class ReportFilters(forms.Form):
         services = ()
         areas = ()
         if use_warehouse:
-            services = DimServiceCategory.objects.order_by('service_name_ar').values_list(
+            services = current_records(DimServiceCategory).order_by('service_name_ar').values_list(
                 'source_service_id', 'service_name_ar',
             ).distinct()
-            areas = DimLocation.objects.order_by('neighborhood_name_ar').values_list(
+            areas = current_records(DimLocation).order_by('neighborhood_name_ar').values_list(
                 'id', 'neighborhood_name_ar', 'district_name_ar',
             )
         self.fields['service'].choices = [('', 'جميع الخدمات'), *services]
@@ -78,7 +83,7 @@ def date_range(filters, default_days=30):
 
 
 def filtered_facts(model, filters):
-    records = model.objects.all()
+    records = current_records(model)
     if filters.get('service'):
         records = records.filter(service_category__source_service_id=filters['service'])
     if filters.get('area'):
@@ -125,12 +130,12 @@ def trend(complaints, orders, start, end):
 
 def overview(filters):
     start, end = date_range(filters, 7)
-    complaints = during(FactComplaint.objects.all(), 'submitted_date', start, end)
-    orders = FactWorkOrder.objects.all()
+    complaints = during(filtered_facts(FactComplaint, filters), 'submitted_date', start, end)
+    orders = filtered_facts(FactWorkOrder, filters)
     created = during(orders, 'created_date', start, end)
-    completed = during(orders, 'completed_date', start, end)
+    completed = during(orders.filter(status_id='completed'), 'completed_date', start, end)
     created_count = created.count()
-    cohort_completed = created.filter(completed_date__full_date__lte=end).count()
+    cohort_completed = created.filter(status_id='completed', completed_date__full_date__lte=end).count()
     complaint_count = complaints.count()
     completed_count = completed.count()
     return {
@@ -154,7 +159,7 @@ def report(filters):
     complaints = during(filtered_facts(FactComplaint, filters), 'submitted_date', start, end)
     orders = filtered_facts(FactWorkOrder, filters)
     created = during(orders, 'created_date', start, end)
-    completed = during(orders, 'completed_date', start, end)
+    completed = during(orders.filter(status_id='completed'), 'completed_date', start, end)
     result = {'panels': [], 'metrics': [], 'series': []}
     if kind == 'maintenance':
         result['metrics'] = [
@@ -218,7 +223,7 @@ def findings(filters):
         (complaints, 'submitted_date', 'first_resolution_minutes',
          'ارتفاع متوسط زمن أول حل للبلاغ', 'ساعة',
          'راجعي توزيع البلاغات المتأخرة حسب الخدمة والحي.'),
-        (orders, 'completed_date', 'work_order_cycle_minutes',
+        (orders.filter(status_id='completed'), 'completed_date', 'work_order_cycle_minutes',
          'زيادة متوسط دورة أمر العمل', 'ساعة',
          'راجعي مراحل الانتظار والإسناد والتنفيذ في أوامر العمل المكتملة.'),
         (complaints, 'submitted_date', None,

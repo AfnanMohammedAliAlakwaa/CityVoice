@@ -1,0 +1,209 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
+<title>CityVoice | تقرير جودة البيانات</title>
+<style>body{font:16px system-ui;margin:32px;color:#143e32}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:9px;border:1px solid #cbd9d2;text-align:start}th{background:#e9f4ee}pre{direction:ltr;text-align:left;background:#f3f6f5;padding:16px;white-space:pre-wrap}h1{color:#14613f}</style>
+<h1>CityVoice — تقرير جودة ETL</h1><p style="background:#fff1c7;padding:16px"><strong>بيانات تجريبية معزولة — ليست بياناتكم الفعلية ولا اختبارًا حيًا لـPostGIS.</strong></p>
+<p>التقرير يسجل القواعد والتصحيحات والتحذيرات والعزل. القيم غير المعروفة لا تُخمن، ولا يُعد غياب الملاحظة دليلًا على اكتمال التاريخ.</p>
+<p>الموقع خارج النطاق يبقى محفوظًا بعلامة outside. تُستخدم حدود صالحة وST_Covers؛ الحدود المولّدة تقريبية. حالة unchecked تعني أن الفحص المكاني غير متاح.</p>
+<p>هذا التقرير لا يحتوي كلمات مرور أو تعليقات المواطنين. في وضع validation_only لم تُنشر بيانات، أما published فيعرض تشغيلًا منشورًا مع فحوص قيود المستودع.</p>
+<h2>الملخص</h2><pre>{
+  &quot;mode&quot;: &quot;published&quot;,
+  &quot;etl_run&quot;: 1,
+  &quot;status&quot;: &quot;succeeded&quot;,
+  &quot;snapshot_at&quot;: &quot;2026-12-07T11:00:00+00:00&quot;,
+  &quot;rows_rejected&quot;: 5,
+  &quot;loaded_counts&quot;: {
+    &quot;DimServiceCategory&quot;: 1,
+    &quot;DimLocation&quot;: 1,
+    &quot;DimAsset&quot;: 1,
+    &quot;DimFieldWorker&quot;: 1,
+    &quot;DimMaintenanceTeam&quot;: 1,
+    &quot;FactComplaint&quot;: 2,
+    &quot;FactWorkOrder&quot;: 1
+  },
+  &quot;data_quality&quot;: {
+    &quot;ruleset_version&quot;: &quot;cityvoice-dq-2.0&quot;,
+    &quot;future_tolerance_seconds&quot;: 300,
+    &quot;issues_by_severity&quot;: {
+      &quot;info&quot;: 4,
+      &quot;error&quot;: 5,
+      &quot;warning&quot;: 8
+    },
+    &quot;issues_by_rule&quot;: {
+      &quot;NORMALIZED_VALUE&quot;: 3,
+      &quot;INVALID_CODE&quot;: 1,
+      &quot;DUPLICATE_IDENTICAL&quot;: 1,
+      &quot;INVALID_HISTORY&quot;: 2,
+      &quot;INVALID_COMMENT&quot;: 1,
+      &quot;INVALID_FEEDBACK&quot;: 1,
+      &quot;INVALID_COORDINATES&quot;: 1,
+      &quot;INVALID_QUEUE&quot;: 1,
+      &quot;MISSING_HISTORY&quot;: 2,
+      &quot;STATE_MISMATCH&quot;: 2,
+      &quot;SPATIAL_OUTSIDE&quot;: 1,
+      &quot;NEIGHBORHOOD_AMBIGUOUS&quot;: 1
+    },
+    &quot;source_reconciliation&quot;: {
+      &quot;services&quot;: {
+        &quot;extracted&quot;: 1,
+        &quot;invalid&quot;: 0,
+        &quot;duplicate_conflicts&quot;: 0,
+        &quot;identical_duplicates&quot;: 0,
+        &quot;accepted_source_rows&quot;: 1,
+        &quot;quarantined_rows&quot;: 0
+      },
+      &quot;categories&quot;: {
+        &quot;extracted&quot;: 1,
+        &quot;invalid&quot;: 0,
+        &quot;duplicate_conflicts&quot;: 0,
+        &quot;identical_duplicates&quot;: 0,
+        &quot;accepted_source_rows&quot;: 1,
+        &quot;quarantined_rows&quot;: 0
+      },
+      &quot;districts&quot;: {
+        &quot;extracted&quot;: 1,
+        &quot;invalid&quot;: 0,
+        &quot;duplicate_conflicts&quot;: 0,
+        &quot;identical_duplicates&quot;: 0,
+        &quot;accepted_source_rows&quot;: 1,
+        &quot;quarantined_rows&quot;: 0
+      },
+      &quot;neighborhoods&quot;: {
+        &quot;extracted&quot;: 1,
+        &quot;invalid&quot;: 0,
+        &quot;duplicate_conflicts&quot;: 0,
+        &quot;identical_duplicates&quot;: 0,
+        &quot;accepted_source_rows&quot;: 1,
+        &quot;quarantined_rows&quot;: 0
+      },
+      &quot;asset_types&quot;: {
+        &quot;extracted&quot;: 1,
+        &quot;invalid&quot;: 0,
+        &quot;duplicate_conflicts&quot;: 0,
+        &quot;identical_duplicates&quot;: 0,
+        &quot;accepted_source_rows&quot;: 1,
+        &quot;quarantined_rows&quot;: 0
+      },
+      &quot;assets&quot;: {
+        &quot;extracted&quot;: 1,
+        &quot;invalid&quot;: 0,
+        &quot;duplicate_conflicts&quot;: 0,
+        &quot;identical_duplicates&quot;: 0,
+        &quot;accepted_source_rows&quot;: 1,
+        &quot;quarantined_rows&quot;: 0
+      },
+      &quot;teams&quot;: {
+        &quot;extracted&quot;: 1,
+        &quot;invalid&quot;: 0,
+        &quot;duplicate_conflicts&quot;: 0,
+        &quot;identical_duplicates&quot;: 0,
+        &quot;accepted_source_rows&quot;: 1,
+        &quot;quarantined_rows&quot;: 0
+      },
+      &quot;workers&quot;: {
+        &quot;extracted&quot;: 1,
+        &quot;invalid&quot;: 0,
+        &quot;duplicate_conflicts&quot;: 0,
+        &quot;identical_duplicates&quot;: 0,
+        &quot;accepted_source_rows&quot;: 1,
+        &quot;quarantined_rows&quot;: 0
+      },
+      &quot;complaints&quot;: {
+        &quot;extracted&quot;: 5,
+        &quot;invalid&quot;: 1,
+        &quot;duplicate_conflicts&quot;: 0,
+        &quot;identical_duplicates&quot;: 1,
+        &quot;accepted_source_rows&quot;: 2,
+        &quot;quarantined_rows&quot;: 2
+      },
+      &quot;history&quot;: {
+        &quot;extracted&quot;: 1,
+        &quot;invalid&quot;: 1,
+        &quot;duplicate_conflicts&quot;: 0,
+        &quot;identical_duplicates&quot;: 0,
+        &quot;accepted_source_rows&quot;: 0,
+        &quot;quarantined_rows&quot;: 1
+      },
+      &quot;feedback&quot;: {
+        &quot;extracted&quot;: 2,
+        &quot;invalid&quot;: 1,
+        &quot;duplicate_conflicts&quot;: 0,
+        &quot;identical_duplicates&quot;: 0,
+        &quot;accepted_source_rows&quot;: 1,
+        &quot;quarantined_rows&quot;: 1
+      },
+      &quot;orders&quot;: {
+        &quot;extracted&quot;: 1,
+        &quot;invalid&quot;: 0,
+        &quot;duplicate_conflicts&quot;: 0,
+        &quot;identical_duplicates&quot;: 0,
+        &quot;accepted_source_rows&quot;: 1,
+        &quot;quarantined_rows&quot;: 0
+      },
+      &quot;assignments&quot;: {
+        &quot;extracted&quot;: 0,
+        &quot;invalid&quot;: 0,
+        &quot;duplicate_conflicts&quot;: 0,
+        &quot;identical_duplicates&quot;: 0,
+        &quot;accepted_source_rows&quot;: 0,
+        &quot;quarantined_rows&quot;: 0
+      },
+      &quot;queue&quot;: {
+        &quot;extracted&quot;: 2,
+        &quot;invalid&quot;: 0,
+        &quot;duplicate_conflicts&quot;: 0,
+        &quot;identical_duplicates&quot;: 0,
+        &quot;accepted_source_rows&quot;: 1,
+        &quot;quarantined_rows&quot;: 1
+      }
+    }
+  },
+  &quot;dataset&quot;: &quot;SYNTHETIC DEMONSTRATION — isolated SQLite; not your operational records or a live PostGIS test&quot;,
+  &quot;scenario_evidence&quot;: [
+    {
+      &quot;scenario&quot;: &quot;explicit normalization&quot;,
+      &quot;expected&quot;: &quot;HIGH -&gt; high&quot;,
+      &quot;passed&quot;: true
+    },
+    {
+      &quot;scenario&quot;: &quot;valid rating + invalid comment&quot;,
+      &quot;expected&quot;: &quot;rating 4 retained, no truncated comment&quot;,
+      &quot;passed&quot;: true
+    },
+    {
+      &quot;scenario&quot;: &quot;invalid feedback child&quot;,
+      &quot;expected&quot;: &quot;parent 19 loaded, rating null&quot;,
+      &quot;passed&quot;: true
+    },
+    {
+      &quot;scenario&quot;: &quot;invalid queue child&quot;,
+      &quot;expected&quot;: &quot;parent 19 loaded, waiting/count unknown&quot;,
+      &quot;passed&quot;: true
+    },
+    {
+      &quot;scenario&quot;: &quot;outside district&quot;,
+      &quot;expected&quot;: &quot;outside point retained, not relocated&quot;,
+      &quot;passed&quot;: true
+    },
+    {
+      &quot;scenario&quot;: &quot;invalid point + required code&quot;,
+      &quot;expected&quot;: &quot;29 and 39 quarantined&quot;,
+      &quot;passed&quot;: true
+    },
+    {
+      &quot;scenario&quot;: &quot;malformed history&quot;,
+      &quot;expected&quot;: &quot;no guessed first-resolution date or asset observation&quot;,
+      &quot;passed&quot;: true
+    },
+    {
+      &quot;scenario&quot;: &quot;identical duplicate&quot;,
+      &quot;expected&quot;: &quot;exactly two current complaints&quot;,
+      &quot;passed&quot;: true
+    },
+    {
+      &quot;scenario&quot;: &quot;source immutability&quot;,
+      &quot;expected&quot;: &quot;input fixture unchanged&quot;,
+      &quot;passed&quot;: true
+    }
+  ]
+}</pre><h2>ملاحظات الجودة</h2>
+<table><thead><tr><th>الشدة</th><th>المصدر</th><th>المعرف</th><th>الحقل</th><th>القاعدة</th><th>الإجراء</th><th>التفسير</th></tr></thead><tbody><tr><td>info</td><td>complaints</td><td>9</td><td>priority</td><td>NORMALIZED_VALUE</td><td>normalize</td><td>Safe explicit code/number/boolean/outer whitespace normalization</td></tr><tr><td>error</td><td>complaints</td><td>39</td><td>priority</td><td>INVALID_CODE</td><td>quarantine</td><td>Required code outside explicit dictionary quarantined</td></tr><tr><td>info</td><td>complaints</td><td>9</td><td>priority</td><td>NORMALIZED_VALUE</td><td>normalize</td><td>Safe explicit code/number/boolean/outer whitespace normalization</td></tr><tr><td>info</td><td>complaints</td><td>9</td><td>id</td><td>DUPLICATE_IDENTICAL</td><td>deduplicate</td><td>Identical repeated source identity collapsed once</td></tr><tr><td>error</td><td>history</td><td>20</td><td>changes</td><td>INVALID_HISTORY</td><td>quarantine</td><td>History payload/action invalid; history-derived metrics marked incomplete</td></tr><tr><td>info</td><td>feedback</td><td>21</td><td>rating</td><td>NORMALIZED_VALUE</td><td>normalize</td><td>Safe explicit code/number/boolean/outer whitespace normalization</td></tr><tr><td>warning</td><td>feedback</td><td>21</td><td>comment</td><td>INVALID_COMMENT</td><td>omit_field</td><td>Overlong/non-text feedback comment omitted; valid rating preserved</td></tr><tr><td>error</td><td>feedback</td><td>84</td><td>rating</td><td>INVALID_FEEDBACK</td><td>quarantine</td><td>Rating outside integer 1..5, duplicate, orphan or inconsistent date</td></tr><tr><td>error</td><td>complaints</td><td>29</td><td>location</td><td>INVALID_COORDINATES</td><td>quarantine</td><td>Missing/nonfinite/out-of-range/wrong-SRID point quarantined</td></tr><tr><td>error</td><td>queue</td><td>23</td><td>state_or_binding</td><td>INVALID_QUEUE</td><td>quarantine</td><td>Invalid queue state/binding/timing; parent retained with unknown queue metrics</td></tr><tr><td>warning</td><td>complaints</td><td>9</td><td>history</td><td>MISSING_HISTORY</td><td>mark_incomplete</td><td>No available action history for a non-submitted complaint; earliest-event metrics unknown</td></tr><tr><td>warning</td><td>complaints</td><td>9</td><td>child_data</td><td>STATE_MISMATCH</td><td>mark_incomplete</td><td>State and recorded milestones/result disagree; review required</td></tr><tr><td>warning</td><td>complaints</td><td>19</td><td>history</td><td>MISSING_HISTORY</td><td>mark_incomplete</td><td>No available action history for a non-submitted complaint; earliest-event metrics unknown</td></tr><tr><td>warning</td><td>complaints</td><td>19</td><td>location</td><td>SPATIAL_OUTSIDE</td><td>flag</td><td>Valid coordinates outside configured district: flag, do not relocate</td></tr><tr><td>warning</td><td>complaints</td><td>19</td><td>neighborhood_id</td><td>NEIGHBORHOOD_AMBIGUOUS</td><td>flag</td><td>Multiple/approximate candidates: no automatic neighborhood guess</td></tr><tr><td>warning</td><td>complaints</td><td>19</td><td>child_data</td><td>STATE_MISMATCH</td><td>mark_incomplete</td><td>State and recorded milestones/result disagree; review required</td></tr><tr><td>warning</td><td>orders</td><td>10</td><td>asset_at_completion</td><td>INVALID_HISTORY</td><td>omit_observation</td><td>History payload/action invalid; history-derived metrics marked incomplete</td></tr></tbody></table></html>

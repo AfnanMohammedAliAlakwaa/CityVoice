@@ -10,6 +10,22 @@ class Notification(models.Model):
         verbose_name="المستلم",
     )
 
+    work_order = models.ForeignKey(
+        "maintenance.WorkOrder",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="notifications",
+        verbose_name="أمر العمل",
+    )
+
+    event_key = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        verbose_name="معرّف حدث الإشعار",
+    )
+
     title = models.CharField(
         max_length=180,
         verbose_name="العنوان",
@@ -43,8 +59,24 @@ class Notification(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
         verbose_name = "إشعار"
         verbose_name_plural = "الإشعارات"
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "recipient",
+                    "work_order",
+                    "event_key",
+                ],
+                condition=(
+                    models.Q(work_order__isnull=False)
+                    & ~models.Q(event_key="")
+                ),
+                name="notif_unique_order_event",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.title} - {self.recipient}"

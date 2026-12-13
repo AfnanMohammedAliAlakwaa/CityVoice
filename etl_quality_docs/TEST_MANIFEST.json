@@ -1,0 +1,414 @@
+{
+  "test_environment": "Django 5.2.19 / isolated SQLite, not live PostGIS",
+  "test_count": 102,
+  "tests": [
+    {
+      "class": "ETLTests",
+      "test": "test_full_load_exact_facts_dimensions_and_no_rejections"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_repeat_run_updates_without_duplicates"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_feedback_change_loaded_without_complaint_timestamp_change"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_feedback_removal_clears_stale_values"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_waiting_and_assigned_queue_metrics_are_separate"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_queue_cancellation_updates_without_complaint_timestamp_change"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_history_review_resolution_and_no_invented_suggestion"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_partial_repair_does_not_invent_resolution"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_explicit_history_can_record_prior_resolution_after_reopening"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_unknown_current_condition_and_historical_condition_are_distinct"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_completed_order_without_asset_creates_no_asset_observation"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_missing_completion_condition_creates_no_fabricated_observation"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_reassignment_wait_has_explicit_two_denominators"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_negative_times_reject_order_and_do_not_resolve_complaint"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_bad_rating_is_isolated_parent_stays_current"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_source_deletion_archives_old_fact_instead_of_dropping_it"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_removed_source_dimension_is_archived_but_keeps_old_links"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_invalid_coordinates_reject_without_silently_relocating"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_empty_point_is_quarantined_without_aborting_other_rows"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_missing_dimension_rejected_and_legacy_team_not_guessed"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_large_worker_names_fit_without_truncation"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_nullable_optional_locations_do_not_create_fake_neighborhoods"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_dates_use_yemen_timezone"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_calendar_contains_full_contiguous_year"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_empty_source_produces_a_complete_calendar_without_fake_facts"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_atomic_failure_retains_previous_publication_and_logs_failed_run"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_snapshot_audit_records_counts_and_not_feedback_comment"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_duplicate_active_queue_is_rejected"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_historical_asset_walks_back_later_change"
+    },
+    {
+      "class": "ETLTests",
+      "test": "test_ambiguous_historical_asset_is_not_guessed"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_contract_preserves_three_facts_eleven_dimensions"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_normalized_arabic_priority_and_uppercase_status"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_hyphenated_code_is_only_explicit_separator_normalization"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_arabic_digits_rating_normalized_without_defaulting"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_fractional_rating_is_rejected_not_rounded"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_boolean_rating_is_not_a_star"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_comment_too_long_keeps_rating_and_never_truncates"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_missing_feedback_is_null_not_zero"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_feedback_predating_complaint_is_isolated"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_identical_duplicate_is_loaded_once_and_audited"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_conflicting_duplicate_does_not_choose_first_or_last"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_duplicate_business_reference_quarantines_both"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_duplicate_feedback_does_not_discard_complaint"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_orphan_feedback_is_logged"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_foreign_key_to_missing_asset_is_not_guessed"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_malformed_history_does_not_discard_complaint_or_invent_earliest_event"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_unhashable_history_value_quarantined_without_crash"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_history_before_complaint_marks_metrics_unknown"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_invalid_queue_keeps_parent_with_unknown_not_false_waiting"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_queue_order_must_belong_to_same_complaint"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_overlapping_cancelled_and_waiting_queue_is_ambiguous"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_valid_cancel_and_request_cycle_counts_separately"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_reassignment_to_same_worker_marks_unknown_summary"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_chain_final_worker_must_match_work_order"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_completion_before_acceptance_rejects_order"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_source_updated_before_milestone_rejected"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_future_created_at_is_rejected_without_shifting_clock"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_future_schedule_is_allowed"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_naive_required_time_rejected"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_aware_iso_date_is_accepted_without_timezone_guess"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_invalid_optional_schedule_is_omitted"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_legacy_missing_start_is_not_zero_execution"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_unknown_completion_result_not_assumed_repaired"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_unknown_required_priority_is_rejected"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_asset_condition_unknown_and_bad_code_are_different"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_nonfinite_coordinates_quarantined"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_wrong_srid_does_not_autoreproject_or_swap_coordinates"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_inside_scope_and_boundary_inclusion_metadata"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_outside_scope_is_retained_flagged_never_relocated"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_missing_or_invalid_boundary_means_unchecked"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_unique_official_neighborhood_corrected_only_in_warehouse"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_generated_boundary_not_used_to_guess_neighborhood"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_multiple_official_candidates_are_not_resolved_by_smallest_pk"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_arabic_identifiers_become_exact_integer_references"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_extremely_large_id_quarantined_without_sql_overflow"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_false_string_does_not_become_truthy_active_flag"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_invalid_boolean_is_not_guessed"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_cross_service_category_rejected"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_worker_role_is_checked_when_projected"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_inactive_historical_team_retained_with_warning"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_missing_schema_column_fails_before_publication"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_extra_unknown_entity_fails_closed"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_quality_report_no_comments_passwords_or_html_injection"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_validation_does_not_write_warehouse_or_source"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_export_existing_audit_does_not_reload_source_or_create_run"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_issue_rule_codes_are_documented_and_audit_is_persisted"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_publication_reconciliation_detects_unaccounted_row_and_rolls_back"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_feedback_before_observed_solution_retained_with_review_flag"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_non_submitted_complaint_without_history_has_unknown_earliest_event"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_history_display_only_asset_change_not_guessed"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_normalized_historical_asset_id_preserves_old_binding"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_status_change_without_payload_is_incomplete"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_inconsistent_assigned_state_cannot_create_completion_observation"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_explicit_unknown_scope_fails_without_publishing"
+    },
+    {
+      "class": "QualityTests",
+      "test": "test_sql_geospatial_predicate_is_guarded_and_uses_covers"
+    },
+    {
+      "class": "AdapterTests",
+      "test": "test_launcher_passes_settings_in_memory_and_check_flag"
+    },
+    {
+      "class": "AdapterTests",
+      "test": "test_source_postgis_connection_is_forced_read_only"
+    },
+    {
+      "class": "AdapterTests",
+      "test": "test_same_database_configuration_is_refused"
+    },
+    {
+      "class": "AdapterTests",
+      "test": "test_all_source_statements_are_selects"
+    },
+    {
+      "class": "AdapterTests",
+      "test": "test_upgrade_0006_to_0007_preserves_existing_dimension"
+    },
+    {
+      "class": "AdapterTests",
+      "test": "test_source_snapshot_sets_repeatable_read_before_queries"
+    },
+    {
+      "class": "AdapterTests",
+      "test": "test_migrations_match_models"
+    }
+  ]
+}

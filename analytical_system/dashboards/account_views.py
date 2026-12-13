@@ -12,7 +12,12 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
+from django.utils.dateparse import parse_datetime
 
+from .operational_client import (
+    OperationalConnectionError,
+    get_management_accounts,
+)
 from .access import (
     ACTIONS, AUDIT_PREFIX, MANAGER_GROUP, SCOPES, audit, audit_activity,
     is_manager, may_edit_account,
@@ -58,49 +63,186 @@ class ActivityFilter(forms.Form):
 def users(request):
     if not is_manager(request.user):
         raise PermissionDenied
-    tab = request.GET.get('tab', 'users')
-    if tab not in ('users', 'permissions', 'activity'):
-        tab = 'users'
-    context = {'section': 'users', 'tab': tab}
-    if tab == 'activity':
+
+    tab = request.GET.get("tab", "users")
+
+    if tab not in ("users", "permissions", "activity"):
+        tab = "users"
+
+    context = {
+        "section": "users",
+        "tab": tab,
+        "connection_error": "",
+    }
+
+    if tab == "activity":
         filters = ActivityFilter(request.GET)
-        entries = LogEntry.objects.filter(change_message__startswith=AUDIT_PREFIX)
+
+        entries = LogEntry.objects.filter(
+            change_message__startswith=AUDIT_PREFIX,
+        )
+
         if filters.is_valid():
             data = filters.cleaned_data
-            if data['actor']:
-                entries = entries.filter(user__username__icontains=data['actor'])
-            if data['event']:
-                entries = entries.filter(change_message__startswith=f'{AUDIT_PREFIX}{data["event"]}:')
-            if data['date']:
-                entries = entries.filter(action_time__date=data['date'])
-        page = Paginator(entries.order_by('-action_time', '-pk'), 20).get_page(request.GET.get('page'))
-        context.update(filters=filters, page=page, events=[audit_activity(row) for row in page])
+
+            if data["actor"]:
+                entries = entries.filter(
+                    user__username__icontains=data["actor"],
+                )
+
+            if data["event"]:
+                entries = entries.filter(
+                    change_message__startswith=(
+                        f'{AUDIT_PREFIX}{data["event"]}:'
+                    ),
+                )
+
+            if data["date"]:
+                entries = entries.filter(
+                    action_time__date=data["date"],
+                )
+
+        page = Paginator(
+            entries.order_by("-action_time", "-pk"),
+            20,
+        ).get_page(request.GET.get("page"))
+
+        context.update(
+            filters=filters,
+            page=page,
+            events=[
+                audit_activity(entry)
+                for entry in page
+            ],
+        )
+
     else:
-        query = request.GET.get('q', '').strip()[:150]
-        accounts = User.objects.order_by('username').prefetch_related('groups')
+        query = request.GET.get("q", "").strip()[:150]
+        source_filter = "all"
+
+        rows = []
+
+        if source_filter in ("all", "analytical"):
+            local_accounts = (
+                User.objects.filter(operational_manager_identity__isnull=True)
+                .order_by("username")
+                .prefetch_related("groups")
+            )
+
+            for account in local_accounts:
+                if account.is_superuser:
+                    role = "مدير النظام"
+
+                elif any(
+                    group.name == MANAGER_GROUP
+                    for group in account.groups.all()
+                ):
+                    role = 'مدير'
+
+                else:
+                    role = 'دون دور معتمد'
+
+                rows.append(
+                    {
+                        "id": account.pk,
+                        "username": account.username,
+                        "name": account.get_full_name().strip(),
+                        "role": role,
+                        "source": "analytical",
+                        "source_label": "النظام التحليلي",
+                        "is_active": account.is_active,
+                        "last_login": account.last_login,
+                        "editable": may_edit_account(
+                            request.user,
+                            account,
+                        ),
+                    }
+                )
+
+        if source_filter in ("all", "operational"):
+            try:
+                operational_data = get_management_accounts()
+
+            except OperationalConnectionError as exc:
+                context["connection_error"] = str(exc)
+
+            else:
+                for account in operational_data["users"]:
+                    role = account["role_label"]
+
+                    if any(
+                        team["role"] == "leader"
+                        for team in account["teams"]
+                    ):
+                        role += " — قائد فريق"
+
+                    rows.append(
+                        {
+                            "id": account["id"],
+                            "username": account["username"],
+                            "name": account["full_name"],
+                            "role": role,
+                            "source": "operational",
+                            "source_label": "البلدية وتطبيق العامل",
+                            "is_active": account["is_active"],
+                            "last_login": (
+                                parse_datetime(account["last_login"])
+                                if account["last_login"]
+                                else None
+                            ),
+                            "editable": True,
+                        }
+                    )
+
         if query:
-            accounts = accounts.filter(Q(username__icontains=query) | Q(first_name__icontains=query)
-                                       | Q(last_name__icontains=query))
-        page = Paginator(accounts, 20).get_page(request.GET.get('page'))
-        context.update(page=page, query=query, accounts=[
-            (account, 'مدير النظام' if account.is_superuser else
-             'مدير التحليلات' if any(group.name == MANAGER_GROUP for group in account.groups.all())
-             else 'حساب محلي', may_edit_account(request.user, account))
-            for account in page
-        ])
+            search = query.casefold()
+
+            rows = [
+                row
+                for row in rows
+                if search in row["username"].casefold()
+                or search in row["name"].casefold()
+            ]
+
+        rows.sort(
+            key=lambda row: (
+                row["username"].casefold(),
+                row["source"],
+            )
+        )
+
+        page = Paginator(
+            rows,
+            20,
+        ).get_page(request.GET.get("page"))
+
+        context.update(
+            page=page,
+            accounts=page.object_list,
+            query=query,
+            source_filter=source_filter,
+        )
+
     page_query = request.GET.copy()
-    page_query.pop('page', None)
-    context['page_query'] = page_query.urlencode()
-    return render(request, 'dashboards/users.html', context)
+    page_query.pop("page", None)
 
+    context["page_query"] = page_query.urlencode()
 
+    return render(
+        request,
+        "dashboards/users.html",
+        context,
+    )
 @never_cache
 @require_http_methods(("GET", "HEAD", "POST"))
 @login_required
 def account(request, pk=None, action='account'):
     if not is_manager(request.user):
         raise PermissionDenied
-    target = get_object_or_404(User, pk=pk) if pk is not None else None
+    # CityVoice manager identity guards
+    if pk is None:
+        return redirect("analytical_auth:staff_create")
+    target = get_object_or_404(User.objects.filter(operational_manager_identity__isnull=True), pk=pk) if pk is not None else None
     submitted = request.POST if request.method == 'POST' else None
     with transaction.atomic():
         if target and submitted is not None:
@@ -130,7 +272,7 @@ def account(request, pk=None, action='account'):
             title = 'إضافة مستخدم'
         if request.user.is_superuser and action == 'account':
             form.fields['manager_role'] = forms.BooleanField(
-                label='مدير التحليلات', required=False,
+                label='مدير', required=False,
                 initial=bool(target and target.groups.filter(name=MANAGER_GROUP).exists()),
             )
         if submitted is not None and form.is_valid():

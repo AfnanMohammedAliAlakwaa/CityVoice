@@ -4,10 +4,21 @@ def notification_counts(request):
             "unread_notifications_count": 0,
         }
 
-    unread_count = request.user.notifications.filter(
-        is_read=False,
-    ).count()
+    if getattr(request.user, "role", "") == "field_worker":
+        from .work_order_services import (
+            worker_notification_queryset,
+        )
+
+        notifications = worker_notification_queryset(
+            request.user,
+        )
+    else:
+        notifications = request.user.notifications.all()
 
     return {
-        "unread_notifications_count": unread_count,
+        "unread_notifications_count": (
+            notifications.filter(
+                is_read=False,
+            ).count()
+        ),
     }

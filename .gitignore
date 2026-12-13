@@ -24,3 +24,34 @@ staticfiles/
 .vscode/
 .DS_Store
 Thumbs.db
+.cityvoice_backups/
+
+# Private team database/media exports
+/team_data_exports/
+
+# Local environments
+.venv/
+
+# Private backups and generated reports
+/analytics_code_backups/
+/etl_code_backups/
+/old_complaints_backups/
+/scenario_revision_backups/
+/etl_reports/
+
+# Local context packages and data snapshots
+/CityVoice_Analytics_Query_Context.zip
+/CityVoice_Lifecycle_Context.zip
+/cityvoice_scenario_revision_plan.json
+/cityvoice_scenario_revision_result.json
+/cityvoice_scenario_revision_review.html
+/old_complaints_cleanup_plan.json
+/CityVoice_Lifecycle_Context.zip
+/cityvoice_scenario_revision_plan.json
+/operational_system/private_data/
+/CityVoice_Full_Lifecycle/photos/
+/CityVoice_Full_Lifecycle/import_plan.json
+/CityVoice_Full_Lifecycle/import_result.json
+/CityVoice_Full_Lifecycle/audit_result.json
+/CityVoice_Full_Lifecycle/verification_report.json
+/CityVoice_Full_Lifecycle/review*.html

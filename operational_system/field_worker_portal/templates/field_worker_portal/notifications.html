@@ -251,6 +251,17 @@
     font-size: 12px;
     line-height: 1.7;
 }
+.notification-note {
+    margin: 0 0 10px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: var(--green-soft);
+    color: var(--green-dark);
+    font-size: 11px;
+    line-height: 1.9;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 
 @media (max-width: 390px) {
     .notifications-header {
@@ -282,106 +293,234 @@
         height: 44px;
     }
 }
+.notification-row {
+    margin: 0;
+}
+
+.notification-card {
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+    text-align: right;
+    cursor: pointer;
+}
+
+.notification-card:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 3px;
+}
+
+.notification-content,
+.notification-title,
+.notification-description {
+    display: block;
+}
+
+.notification-title {
+    font-weight: 700;
+}
+
+.notification-note {
+    display: block;
+    margin: 0 0 10px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: var(--green-soft);
+    color: var(--green-dark);
+    font-size: 11px;
+    line-height: 1.9;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.notifications-read-all {
+    display: inline-block;
+    margin-top: 12px;
+    margin-inline-start: 8px;
+}
+
+.notifications-read-all button {
+    padding: 6px 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--white);
+    color: var(--green-dark);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.notifications-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0;
+    font-size: 12px;
+}
+
+.notifications-pagination a {
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--green-dark);
+    text-decoration: none;
+}
 {% endblock %}
 
 {% block content %}
 <section class="notifications-page">
     <header class="notifications-header">
-    <div class="notifications-header-content">
-        <div class="notifications-title-row">
-    <a
-        class="notifications-back"
-        href="{% url 'field_worker_portal:dashboard' %}"
-        aria-label="العودة إلى الرئيسية"
-        title="العودة إلى الرئيسية"
-    >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m9 18 6-6-6-6"></path>
-        </svg>
-    </a>
-
-    <h1>الإشعارات</h1>
-</div>
-
-        <p>
-            أوامر العمل الجديدة المسندة إليك والمنتظرة للقبول.
-        </p>
-
-        {% if new_notifications_count %}
-            <span class="notifications-summary">
-                {{ new_notifications_count }}
-                إشعار جديد
-            </span>
-        {% else %}
-            <span class="notifications-summary">
-                لا توجد إشعارات جديدة
-            </span>
-        {% endif %}
-    </div>
-</header>
-
-    {% if notification_orders %}
-        <div class="notifications-list">
-            {% for order in notification_orders %}
+        <div class="notifications-header-content">
+            <div class="notifications-title-row">
                 <a
-                    class="notification-card
-                    {% if order.status == 'assigned' %}
-                        notification-card--new
-                    {% endif %}"
-                    href="{% url 'field_worker_portal:task_detail' order.pk %}"
+                    class="notifications-back"
+                    href="{% url 'field_worker_portal:dashboard' %}"
+                    aria-label="العودة إلى الرئيسية"
+                    title="العودة إلى الرئيسية"
                 >
-                    <div class="notification-icon">
-                        <svg viewBox="0 0 24 24">
-                            <path
-                                d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"
-                            ></path>
-                            <path d="M10 21h4"></path>
-                        </svg>
-                    </div>
-
-                    <div class="notification-content">
-                        <h2 class="notification-title">
-    تم إسناد مهمة جديدة إليك
-</h2>
-
-                        <p class="notification-description">
-                            {{ order.complaint.service.name_ar }}
-                            ·
-                            <bdi>
-                                WO-{{ order.pk|stringformat:"06d" }}
-                            </bdi>
-                        </p>
-
-                        <div class="notification-meta">
-                            <span
-                                class="notification-status
-                                {% if order.status == 'assigned' %}
-                                    notification-status--new
-                                {% endif %}"
-                            >
-                                {{ order.get_status_display }}
-                            </span>
-
-                            <span class="notification-time">
-                                {{ order.created_at|date:"Y/m/d - H:i" }}
-                            </span>
-                        </div>
-                    </div>
-
-                    <span
-                        class="notification-arrow"
-                        aria-hidden="true"
-                    >
-                        <svg viewBox="0 0 24 24">
-                            <path d="m15 18-6-6 6-6"></path>
-                        </svg>
-                    </span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m9 18 6-6-6-6"></path>
+                    </svg>
                 </a>
+
+                <h1>الإشعارات</h1>
+            </div>
+
+            <p>
+                تحديثات مهام فريقك: الإسناد والقبول
+                وبدء التنفيذ ونتيجة الصيانة.
+            </p>
+
+            <span class="notifications-summary">
+                {% if new_notifications_count %}
+                    {{ new_notifications_count }}
+                    إشعار غير مقروء
+                {% else %}
+                    لا توجد إشعارات غير مقروءة
+                {% endif %}
+            </span>
+
+            {% if new_notifications_count %}
+                <form
+                    class="notifications-read-all"
+                    method="post"
+                    action="{% url 'field_worker_portal:notifications_read_all' %}"
+                >
+                    {% csrf_token %}
+                    <button type="submit">
+                        تحديد الكل كمقروء
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if notification_items %}
+        <div class="notifications-list">
+            {% for notification in notification_items %}
+                <form
+                    class="notification-row"
+                    method="post"
+                    action="{% url 'field_worker_portal:notification_read' notification.pk %}"
+                >
+                    {% csrf_token %}
+
+                    <button
+                        type="submit"
+                        class="notification-card{% if not notification.is_read %} notification-card--new{% endif %}"
+                    >
+                        <span
+                            class="notification-icon"
+                            aria-hidden="true"
+                        >
+                            <svg viewBox="0 0 24 24">
+                                <path
+                                    d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"
+                                ></path>
+                                <path d="M10 21h4"></path>
+                            </svg>
+                        </span>
+
+                        <span class="notification-content">
+                            <span class="notification-title">
+                                {{ notification.title }}
+                            </span>
+
+                            {% if notification.work_order_id %}
+                                <span class="notification-description">
+                                    {{ notification.work_order.complaint.service.name_ar }}
+                                    ·
+                                    <bdi>
+                                        WO-{{ notification.work_order_id|stringformat:"06d" }}
+                                    </bdi>
+                                </span>
+                            {% endif %}
+
+                            <span class="notification-note">
+                                {{ notification.message }}
+                            </span>
+
+                            <span class="notification-meta">
+                                <span
+                                    class="notification-status{% if not notification.is_read %} notification-status--new{% endif %}"
+                                >
+                                    {% if notification.is_read %}
+                                        مقروء
+                                    {% else %}
+                                        غير مقروء
+                                    {% endif %}
+                                </span>
+
+                                <span class="notification-time">
+                                    {{ notification.created_at|date:"Y/m/d - H:i" }}
+                                </span>
+                            </span>
+                        </span>
+
+                        <span
+                            class="notification-arrow"
+                            aria-hidden="true"
+                        >
+                            <svg viewBox="0 0 24 24">
+                                <path d="m15 18-6-6 6-6"></path>
+                            </svg>
+                        </span>
+                    </button>
+                </form>
             {% endfor %}
         </div>
+
+        {% if notifications_page.has_other_pages %}
+            <nav
+                class="notifications-pagination"
+                aria-label="صفحات الإشعارات"
+            >
+                {% if notifications_page.has_previous %}
+                    <a href="?page={{ notifications_page.previous_page_number }}">
+                        السابق
+                    </a>
+                {% endif %}
+
+                <span>
+                    صفحة {{ notifications_page.number }}
+                    من {{ notifications_page.paginator.num_pages }}
+                </span>
+
+                {% if notifications_page.has_next %}
+                    <a href="?page={{ notifications_page.next_page_number }}">
+                        التالي
+                    </a>
+                {% endif %}
+            </nav>
+        {% endif %}
     {% else %}
         <div class="notifications-empty">
-            <div class="notifications-empty-icon">
+            <div
+                class="notifications-empty-icon"
+                aria-hidden="true"
+            >
                 <svg viewBox="0 0 24 24">
                     <path
                         d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"
@@ -393,7 +532,7 @@
             <h2>لا توجد إشعارات</h2>
 
             <p>
-                ستظهر هنا إشعارات أوامر العمل الجديدة والتحديثات.
+                ستظهر هنا تحديثات المهام الخاصة بفريقك.
             </p>
         </div>
     {% endif %}

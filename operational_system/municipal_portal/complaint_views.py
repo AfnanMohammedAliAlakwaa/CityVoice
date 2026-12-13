@@ -235,6 +235,15 @@ def get_changes(before, after):
 @municipal_required
 @require_http_methods(["GET", "POST"])
 def complaint_detail(request, reference_number):
+    from .team_assignment_forms import ComplaintAssignmentForm
+    from .team_assignment import assign_complaint
+    from maintenance.models import WorkOrderQueueEntry
+
+    from .queue_views import (
+        build_queue_context,
+        handle_queue_action,
+    )
+
     complaint = get_object_or_404(
         Complaint.objects.select_related(
             "citizen",
@@ -253,11 +262,17 @@ def complaint_detail(request, reference_number):
     )
 
     assignment_form = ComplaintAssignmentForm(
+        complaint=complaint,
         prefix="assignment",
     )
 
     if request.method == "POST":
         action = request.POST.get("action", "")
+        if action in {"queue", "cancel_queue"}:
+            return handle_queue_action(
+                request,
+                complaint,
+            )
 
         if action == "review":
             with transaction.atomic():
@@ -267,8 +282,6 @@ def complaint_detail(request, reference_number):
                     .get(pk=complaint.pk)
                 )
 
-                # تؤخذ النسخة قبل فحص ModelForm؛
-                # لأن فحصه قد يغير بيانات instance في الذاكرة.
                 before = complaint_snapshot(
                     locked_complaint
                 )
@@ -295,16 +308,34 @@ def complaint_detail(request, reference_number):
                     )
 
                 elif WorkOrder.objects.filter(
-                    complaint=locked_complaint
+                    complaint=locked_complaint,
                 ).exists():
                     review_form.add_error(
                         None,
                         "يوجد أمر عمل لهذا البلاغ بالفعل.",
                     )
+                elif WorkOrderQueueEntry.objects.filter(
+                    complaint=locked_complaint,
+                    status=WorkOrderQueueEntry.Status.WAITING,
+                ).exists():
+                    queue_error = (
+                        "ألغِ طلب الانتظار أولًا "
+                        "قبل تعديل مراجعة البلاغ."
+                    )
+
+                    review_form.add_error(
+                        None,
+                        queue_error,
+                    )
+
+                    messages.error(
+                        request,
+                        queue_error,
+                    )
 
                 elif review_form.is_valid():
                     reviewed_complaint = review_form.save(
-                        commit=False
+                        commit=False,
                     )
 
                     reviewed_complaint.status = (
@@ -365,189 +396,42 @@ def complaint_detail(request, reference_number):
                     )
 
         elif action == "assign":
-            with transaction.atomic():
-                locked_complaint = (
-                    Complaint.objects
-                    .select_for_update()
-                    .get(pk=complaint.pk)
-                )
+            assignment_form = ComplaintAssignmentForm(
+                request.POST,
+                complaint=complaint,
+                prefix="assignment",
+            )
 
-                assignment_form = ComplaintAssignmentForm(
-                    request.POST,
-                    prefix="assignment",
-                )
-
-                if locked_complaint.status != (
-                    Complaint.Status.UNDER_REVIEW
-                ):
-                    assignment_form.add_error(
-                        None,
-                        "يجب حفظ مراجعة البلاغ أولًا، "
-                        "ولا يُسمح بالإسناد من حالته الحالية.",
+            if assignment_form.is_valid():
+                try:
+                    assign_complaint(
+                        complaint.pk,
+                        request.user.pk,
+                        assignment_form.cleaned_data[
+                            "team"
+                        ].pk,
+                        assignment_form.cleaned_data[
+                            "instructions"
+                        ],
                     )
 
-                elif WorkOrder.objects.filter(
-                    complaint=locked_complaint
-                ).exists():
-                    assignment_form.add_error(
-                        None,
-                        "يوجد أمر عمل لهذا البلاغ بالفعل. "
-                        "لم يتم إنشاء أمر آخر.",
+                except ValidationError as error:
+                    add_validation_errors(
+                        assignment_form,
+                        error,
                     )
 
-                elif assignment_form.is_valid():
-                    User = get_user_model()
-
-                    # مؤقتًا نستخدم حسابات الصيانة النشطة.
-                    worker = (
-                        User.objects
-                        .select_for_update()
-                        .filter(
-                            pk=assignment_form.cleaned_data[
-                                "assigned_to"
-                            ].pk,
-                            role=User.Role.FIELD_WORKER,
-                            is_active=True,
-                        )
-                        .first()
+                else:
+                    messages.success(
+                        request,
+                        "تم إنشاء أمر العمل وإسناده "
+                        "إلى الفريق وقائده وتسجيل الإجراء.",
                     )
 
-                    issuer = (
-                        User.objects
-                        .select_for_update()
-                        .get(pk=request.user.pk)
+                    return redirect(
+                        "municipal_portal:complaint_detail",
+                        reference_number=reference_number,
                     )
-
-                    allowed_issuer_roles = {
-                        User.Role.MUNICIPAL_EMPLOYEE,
-                        User.Role.MUNICIPAL_MANAGER,
-                    }
-
-                    if worker is None:
-                        assignment_form.add_error(
-                            "assigned_to",
-                            "الحساب المحدد لم يعد متاحًا. "
-                            "اختر حسابًا آخر.",
-                        )
-
-                    elif (
-                        not issuer.is_active
-                        or issuer.role not in allowed_issuer_roles
-                    ):
-                        assignment_form.add_error(
-                            None,
-                            "إصدار أمر العمل يتطلب حسابًا نشطًا "
-                            "بدور موظف البلدية أو مدير البلدية.",
-                        )
-
-                    else:
-                        work_order = assignment_form.save(
-                            commit=False
-                        )
-
-                        work_order.complaint = locked_complaint
-                        work_order.assigned_to = worker
-                        work_order.assigned_by = issuer
-                        work_order.status = (
-                            WorkOrder.Status.ASSIGNED
-                        )
-
-                        work_order.scheduled_for = None
-
-                        try:
-                            work_order.full_clean()
-
-                        except ValidationError as error:
-                            add_validation_errors(
-                                assignment_form,
-                                error,
-                            )
-
-                        else:
-                            before = complaint_snapshot(
-                                locked_complaint
-                            )
-
-                            work_order.save()
-
-                            locked_complaint.status = (
-                                Complaint.Status.ASSIGNED
-                            )
-
-                            locked_complaint.save(
-                                update_fields=[
-                                    "status",
-                                    "updated_at",
-                                ]
-                            )
-
-                            after = complaint_snapshot(
-                                locked_complaint
-                            )
-
-                            changes = get_changes(
-                                before,
-                                after,
-                            )
-
-                            worker_name = (
-                                worker.get_full_name().strip()
-                            )
-
-                            worker_label = (
-                                f"{worker_name} — {worker.username}"
-                                if worker_name
-                                else worker.username
-                            )
-
-                            changes["assigned_to"] = {
-                                "label": "مستلم أمر العمل",
-                                "old_value": None,
-                                "new_value": worker.pk,
-                                "old": "لم يُسند",
-                                "new": worker_label,
-                            }
-
-                            changes["work_order"] = {
-                                "label": "رقم أمر العمل",
-                                "old_value": None,
-                                "new_value": work_order.pk,
-                                "old": "لا يوجد",
-                                "new": str(work_order.pk),
-                            }
-
-                            if work_order.instructions:
-                                changes["instructions"] = {
-                                    "label": "تعليمات التنفيذ",
-                                    "old_value": "",
-                                    "new_value": work_order.instructions,
-                                    "old": "لا توجد",
-                                    "new": work_order.instructions,
-                                }
-
-                            ComplaintHistory.objects.create(
-                                complaint=locked_complaint,
-                                actor=issuer,
-                                action=(
-                                    ComplaintHistory.Action.ASSIGNED
-                                ),
-                                notes=(
-                                    "تم إنشاء أمر العمل وإسناده "
-                                    f"إلى {worker_label}."
-                                ),
-                                changes=changes,
-                            )
-
-                            messages.success(
-                                request,
-                                "تم إنشاء أمر العمل وإسناد البلاغ "
-                                "وتسجيل الإجراء.",
-                            )
-
-                            return redirect(
-                                "municipal_portal:complaint_detail",
-                                reference_number=reference_number,
-                            )
 
         else:
             messages.error(
@@ -582,9 +466,15 @@ def complaint_detail(request, reference_number):
         complaint.status == Complaint.Status.UNDER_REVIEW
         and work_order is None
     )
+    queue_context = build_queue_context(
+        complaint,
+        assignment_form,
+        work_order,
+    )
 
-    # العلاقة OneToOne محمّلة مع البلاغ؛ غياب التقييم لا يسبب خطأ.
-    citizen_feedback = getattr(complaint, "feedback", None)
+    if queue_context["queue_entry"] is not None:
+        can_review = False
+        can_assign = False
 
     history_entries = (
         complaint.history
@@ -596,16 +486,25 @@ def complaint_detail(request, reference_number):
         request,
         "municipal_portal/complaints/detail.html",
         {
+            **queue_context,
             "complaint": complaint,
             "work_order": work_order,
             "review_form": review_form,
-            "nearby_asset_options": review_form.nearby_asset_options,
-            "nearby_asset_radius": review_form.nearby_asset_radius,
+            "nearby_asset_options": (
+                review_form.nearby_asset_options
+            ),
+            "nearby_asset_radius": (
+                review_form.nearby_asset_radius
+            ),
             "assignment_form": assignment_form,
             "can_review": can_review,
             "can_assign": can_assign,
             "history_entries": history_entries,
-            "citizen_feedback": citizen_feedback,
+            "citizen_feedback": getattr(
+                complaint,
+                "feedback",
+                None,
+            ),
             "maptiler_api_key": getattr(
                 settings,
                 "MAPTILER_API_KEY",

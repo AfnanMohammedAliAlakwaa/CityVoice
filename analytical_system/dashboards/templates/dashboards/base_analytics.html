@@ -1,43 +1,114 @@
-{% load static analytics_nav %}{% analytics_navigation as analytics_links %}
+{% load static analytics_nav %}
+{% analytics_navigation as analytics_links %}
+
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} | CityVoice</title>
+
   <script src="{% static 'dashboards/interface/theme.js' %}"></script>
   <link rel="stylesheet" href="{% static 'dashboards/interface/app.css' %}?v=brand-1">
+  <link rel="stylesheet" href="{% static 'dashboards/interface/header.css' %}?v=profile-1">
   <script defer src="{% static 'dashboards/interface/app.js' %}"></script>
+  <script defer src="{% static 'dashboards/interface/header.js' %}?v=profile-1"></script>
 </head>
+
 <body>
   <aside class="side">
     <a class="brand" href="{% with first=analytics_links.0.0|default:'login' %}{% url 'analytical_auth:'|add:first %}{% endwith %}">
-      <span class="brand-mark"><img src="{% static 'dashboards/interface/cityvoice-logo.png' %}" alt="CityVoice" width="1672" height="941"></span>
+      <span class="brand-mark">
+        <img src="{% static 'dashboards/interface/cityvoice-logo.png' %}"
+             alt="CityVoice" width="1672" height="941">
+      </span>
     </a>
+
     <nav aria-label="الصفحات">
       {% for route, title, icon in analytics_links %}
-        <a href="{% url 'analytical_auth:'|add:route %}" {% if section == route %}aria-current="page"{% endif %}>
-          {% include "dashboards/_sidebar_icon.html" with icon=icon only %}{{ title }}
+        <a href="{% url 'analytical_auth:'|add:route %}"
+           {% if section == route %}aria-current="page"{% endif %}>
+          {% include "dashboards/_sidebar_icon.html" with icon=icon only %}
+          {{ title }}
         </a>
       {% endfor %}
     </nav>
+
     <form action="{% url 'analytical_auth:logout' %}" method="post" class="logout">
-      {% csrf_token %}<button type="submit">
-        {% include "dashboards/_sidebar_icon.html" with icon="logout" only %}تسجيل الخروج
+      {% csrf_token %}
+      <button type="submit">
+        {% include "dashboards/_sidebar_icon.html" with icon="logout" only %}
+        تسجيل الخروج
       </button>
     </form>
   </aside>
+
   <div class="page">
-    <header class="top">
-      <span>{{ request.user.get_full_name|default:request.user.username }}</span>
-      <label class="theme">المظهر
-        <select id="appearance">
-          <option value="auto">تلقائي</option><option value="dark">داكن</option><option value="light">فاتح</option>
-        </select>
-      </label>
+    <header class="top cv-topbar">
+      <div class="cv-header-account">
+        {% with profile=request.user.analytical_profile %}
+          <button
+            id="profile-avatar-button"
+            class="cv-header-avatar"
+            type="button"
+            aria-label="تغيير الصورة الشخصية"
+            title="اختر صورة شخصية"
+          >
+            <img
+              id="profile-avatar-image"
+              {% if profile.avatar %}src="{{ profile.avatar.url }}"{% else %}hidden{% endif %}
+              alt=""
+            >
+            <span id="profile-avatar-initial" {% if profile.avatar %}hidden{% endif %}>
+              {{ request.user.username|first|upper }}
+            </span>
+          </button>
+        {% endwith %}
+
+        <bdi class="cv-header-username">{{ request.user.username }}</bdi>
+
+        <button
+          id="theme-toggle"
+          class="cv-theme-toggle"
+          type="button"
+          aria-label="تبديل المظهر"
+          title="تبديل المظهر"
+        >
+          <svg id="theme-sun" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+               aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path>
+          </svg>
+          <svg id="theme-moon" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+               stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.9 13.1A9 9 0 0 1 10.9 3.1 9 9 0 1 0 20.9 13.1Z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <span id="header-feedback" class="cv-header-feedback" role="status" aria-live="polite" hidden></span>
+
+      <form id="profile-avatar-form"
+            action="{% url 'analytical_auth:profile_avatar' %}"
+            method="post" enctype="multipart/form-data" hidden>
+        {% csrf_token %}
+        <input id="profile-avatar-file" type="file" name="avatar"
+               accept="image/jpeg,image/png,image/webp">
+      </form>
+
+      <select id="appearance" hidden aria-hidden="true" tabindex="-1">
+        <option value="auto">تلقائي</option>
+        <option value="dark">داكن</option>
+        <option value="light">فاتح</option>
+      </select>
     </header>
+
     <main>
-      {% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+      {% for message in messages %}
+        <p class="notice" role="status">{{ message }}</p>
+      {% endfor %}
       {% block content %}{% endblock %}
     </main>
   </div>

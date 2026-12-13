@@ -1,47 +1,234 @@
 {% extends "dashboards/base_analytics.html" %}
+
 {% block title %}المستخدمون والصلاحيات{% endblock %}
+
 {% block content %}
-  <h1>المستخدمون والصلاحيات</h1>
-  <p class="source">حسابات النظام التحليلي</p>
-  <nav class="tabs" aria-label="إدارة الحسابات">
-    <a href="?tab=users" {% if tab == 'users' %}aria-current="page"{% endif %}>المستخدمون</a>
-    <a href="?tab=permissions" {% if tab == 'permissions' %}aria-current="page"{% endif %}>الصلاحيات</a>
-    <a href="?tab=activity" {% if tab == 'activity' %}aria-current="page"{% endif %}>سجل النشاط</a>
-  </nav>
-  {% if tab == 'activity' %}
-    <form method="get" class="filters card">
-      <input type="hidden" name="tab" value="activity">
-      {% for field in filters %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
-      <button class="button" type="submit">تطبيق</button>
-    </form>
-    <section class="card scroll">
-      {% if events %}
-      <table><thead><tr><th scope="col">التاريخ والوقت</th><th scope="col">المستخدم</th><th scope="col">الإجراء</th><th scope="col">الحساب المعني</th></tr></thead>
-      <tbody>{% for event in events %}<tr><td><bdi>{{ event.at|date:"Y/m/d H:i" }}</bdi></td><td>{{ event.actor }}</td><td>{{ event.action }}</td><td>{{ event.target|default:"—" }}</td></tr>{% endfor %}</tbody></table>
-      {% else %}<p>لا توجد أحداث مطابقة.</p>{% endif %}
-    </section>
+<h1>المستخدمون والصلاحيات</h1>
+
+{% include "dashboards/_management_tabs.html" %}
+
+<style>
+  .create-user-menu { position: relative; }
+  .create-user-menu summary { cursor: pointer; list-style: none; }
+  .create-user-menu summary::-webkit-details-marker { display: none; }
+  .create-user-menu summary:focus-visible {
+    outline: 2px solid var(--chart-one, #198052);
+    outline-offset: 3px;
+  }
+  .create-user-options {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 100%;
+    z-index: 10;
+    min-width: 230px;
+    padding: 8px;
+    margin-top: 8px;
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid rgba(125, 145, 135, .4);
+    border-radius: 14px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, .12);
+  }
+  .create-user-options a {
+    display: block;
+    padding: 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .create-user-options a:hover,
+  .create-user-options a:focus-visible {
+    background: rgba(90, 150, 115, .15);
+  }
+  .user-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .user-connection-error {
+    padding: 16px;
+    border: 1px solid #b56b51;
+    border-radius: 12px;
+  }
+  .permission-guide { margin-top: 24px; margin-bottom: 28px; }
+  .permission-guide-heading h2 { margin: 0 0 8px; font-size: 1.2rem; }
+  .permission-guide-heading .source { margin: 0 0 18px; }
+  .permission-role-table { width: 100%; min-width: 680px; }
+  .permission-role-table th[scope="row"] { font-weight: 500; }
+  .permission-role-table td,
+  .permission-role-table thead th:not(:first-child) { text-align: center; }
+  .permission-allowed {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(110, 165, 110, .14);
+    white-space: nowrap;
+  }
+  .permission-unavailable,
+  .permission-locked { color: var(--muted, #6f7e76); }
+  .permission-guide-note { margin: 18px 0 0; line-height: 1.9; }
+  .permission-accounts-heading { margin: 22px 0 8px; font-size: 1.2rem; }
+  .permission-locked { font-size: .9rem; }
+  .account-state {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+  .account-state-active { background: rgba(110, 165, 110, .14); }
+  .account-state-inactive { background: rgba(150, 130, 120, .12); }
+  @media (max-width: 700px) {
+    .permission-guide-heading h2,
+    .permission-accounts-heading { font-size: 1.1rem; }
+  }
+</style>
+
+{% if tab == "activity" %}
+  <p class="source">سجل إدارة المستخدمين والفرق والصلاحيات.</p>
+
+  <form method="get" class="filters card">
+    <input type="hidden" name="tab" value="activity">
+    {% for field in filters %}
+      <div class="field">
+        {{ field.label_tag }}
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button class="button" type="submit">تطبيق</button>
+  </form>
+
+  <section class="card scroll">
+    {% if events %}
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">التاريخ والوقت</th>
+            <th scope="col">المستخدم</th>
+            <th scope="col">الإجراء</th>
+            <th scope="col">الحساب أو الفريق المعني</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for event in events %}
+            <tr>
+              <td><bdi>{{ event.at|date:"Y/m/d H:i" }}</bdi></td>
+              <td>{{ event.actor }}</td>
+              <td>{{ event.action }}</td>
+              <td>{{ event.target|default:"—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>لا توجد أحداث مطابقة.</p>
+    {% endif %}
+  </section>
+
+{% else %}
+  {% if tab == "permissions" %}
+    <h2 class="permission-accounts-heading">إدارة أدوار الحسابات وصلاحياتها</h2>
+    <p class="source">اختر الحساب من الجدول لإدارة دوره أو صلاحياته.</p>
   {% else %}
-    <div class="heading">
-      <form method="get" class="search"><input type="hidden" name="tab" value="{{ tab }}">
-        <label for="account-search">البحث بالاسم أو اسم المستخدم</label>
-        <input id="account-search" name="q" value="{{ query }}" maxlength="150">
-        <button class="button secondary" type="submit">بحث</button>
-      </form>
-      {% if tab == 'users' %}<a class="button" href="{% url 'analytical_auth:user_create' %}">إضافة مستخدم</a>{% endif %}
-    </div>
-    <section class="card scroll">
-      <table><thead><tr><th scope="col">الاسم</th><th scope="col">اسم المستخدم</th><th scope="col">الدور</th><th scope="col">الحالة</th><th scope="col">آخر دخول</th><th scope="col">الإجراء</th></tr></thead>
-      <tbody>{% for account, role, editable in accounts %}<tr>
-        <td>{{ account.get_full_name|default:"—" }}</td><td><bdi>{{ account.username }}</bdi></td><td>{{ role }}</td>
-        <td>{% if account.is_active %}نشط{% else %}غير نشط{% endif %}</td>
-        <td>{{ account.last_login|date:"Y/m/d H:i"|default:"—" }}</td>
-        <td>{% if editable %}{% if tab == 'permissions' %}
-          <a class="button secondary" href="{% url 'analytical_auth:user_permissions' account.pk %}">تحديد الصفحات</a>
-        {% else %}
-          <a class="button secondary" href="{% url 'analytical_auth:user_edit' account.pk %}">إدارة الحساب</a>
-        {% endif %}{% else %}—{% endif %}</td>
-      </tr>{% empty %}<tr><td colspan="6">لا توجد حسابات مطابقة.</td></tr>{% endfor %}</tbody></table>
-    </section>
+    <p class="source">إدارة المستخدمين وأدوارهم وحالة حساباتهم.</p>
   {% endif %}
-  {% include "dashboards/_pagination.html" %}
+
+  {% if connection_error %}
+    <p class="user-connection-error" role="alert">
+      تعذّر تحميل بعض حسابات المستخدمين. أعد المحاولة
+      بعد التأكد من تشغيل خدمات التطبيق.
+    </p>
+  {% endif %}
+
+  <div class="heading">
+    <form method="get" class="search">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <label for="account-search">البحث بالاسم أو اسم المستخدم</label>
+      <input id="account-search" name="q" value="{{ query }}" maxlength="150">
+      <button class="button secondary" type="submit">بحث</button>
+    </form>
+
+    {% if tab == "users" %}
+      <details class="create-user-menu">
+        <summary class="button">إضافة مستخدم</summary>
+        <div class="create-user-options">
+          <a href="{% url 'analytical_auth:staff_create' %}?role=municipal_employee">موظف بلدية</a>
+          <a href="{% url 'analytical_auth:staff_create' %}?role=field_worker">عامل صيانة</a>
+          <a href="{% url 'analytical_auth:staff_create' %}?role=municipal_manager">مدير بلدية</a>
+        </div>
+      </details>
+    {% endif %}
+  </div>
+
+  <section class="card scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">الاسم</th>
+          <th scope="col">اسم المستخدم</th>
+          <th scope="col">{% if tab == "permissions" %}الدور الحالي{% else %}الدور{% endif %}</th>
+          <th scope="col">الحالة</th>
+          {% if tab != "permissions" %}<th scope="col">آخر دخول</th>{% endif %}
+          <th scope="col">الإجراء</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for account in accounts %}
+          <tr>
+            <td>{{ account.name|default:"—" }}</td>
+            <td><bdi>{{ account.username }}</bdi></td>
+            <td>{{ account.role }}</td>
+            <td>
+              {% if account.is_active %}
+                <span class="account-state account-state-active">نشط</span>
+              {% else %}
+                <span class="account-state account-state-inactive">غير نشط</span>
+              {% endif %}
+            </td>
+
+            {% if tab != "permissions" %}
+              <td><bdi>{{ account.last_login|date:"Y/m/d H:i"|default:"—" }}</bdi></td>
+            {% endif %}
+
+            <td>
+              {% if account.editable %}
+                <div class="user-actions">
+                  {% if account.source == "operational" %}
+                    <a class="button secondary" href="{% url 'analytical_auth:staff_edit' account.id %}">
+                      {% if tab == "permissions" %}تعديل الدور{% else %}إدارة الحساب{% endif %}
+                    </a>
+                  {% else %}
+                    {% if tab == "permissions" %}
+                      <a class="button secondary" href="{% url 'analytical_auth:user_permissions' account.id %}">
+                        تعديل الصلاحيات
+                      </a>
+                    {% else %}
+                      <a class="button secondary" href="{% url 'analytical_auth:user_edit' account.id %}">
+                        إدارة الحساب
+                      </a>
+                    {% endif %}
+                  {% endif %}
+                </div>
+              {% else %}
+                {% if tab == "permissions" %}
+                  <span class="permission-locked" title="إدارة صلاحيات هذا الحساب غير متاحة لك من هذه الصفحة.">
+                    إدارة محمية
+                  </span>
+                {% else %}
+                  —
+                {% endif %}
+              {% endif %}
+            </td>
+          </tr>
+
+        {% empty %}
+          <tr>
+            <td colspan="{% if tab == 'permissions' %}5{% else %}6{% endif %}">
+              لا توجد حسابات مطابقة.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endif %}
+
+{% include "dashboards/_pagination.html" %}
 {% endblock %}

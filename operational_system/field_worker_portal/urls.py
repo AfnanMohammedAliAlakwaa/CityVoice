@@ -1,7 +1,7 @@
 from django.urls import path
 
 from . import views
-
+from notifications import worker_views as notification_views
 
 app_name = "field_worker_portal"
 
@@ -32,11 +32,21 @@ urlpatterns = [
         views.tasks,
         name="tasks",
     ),
+        path(
+        "notifications/",
+        notification_views.inbox,
+        name="notifications",
+    ),
     path(
-    "notifications/",
-    views.notifications,
-    name="notifications",
-),
+        "notifications/<int:notification_id>/read/",
+        notification_views.mark_read,
+        name="notification_read",
+    ),
+    path(
+        "notifications/read-all/",
+        notification_views.mark_all_read,
+        name="notifications_read_all",
+    ),
     path(
     "achievements/",
     views.achievements,

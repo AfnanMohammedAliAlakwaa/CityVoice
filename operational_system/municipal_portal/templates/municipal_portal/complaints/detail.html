@@ -912,6 +912,149 @@
             padding: 16px;
         }
     }
+    .cd-queue-box {
+    margin: 16px 0;
+    padding: 20px;
+    border: 1px solid #cfe4d8;
+    border-radius: 16px;
+    background: #f3faf6;
+}
+
+.cd-queue-box h3 {
+    margin: 0 0 10px;
+    color: #18543a;
+    font-size: 18px;
+}
+
+.cd-queue-box .cd-note {
+    line-height: 1.9;
+}
+
+.cd-queue-box--notice {
+    border-color: #ead9b5;
+    background: #fffaf0;
+}
+
+.cd-queue-badge {
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #fff0d6;
+    color: #8a5a16;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.cd-queue-details {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 18px 0;
+}
+
+.cd-queue-details dt {
+    margin-bottom: 7px;
+    color: #687c70;
+    font-size: 12px;
+}
+
+.cd-queue-details dd {
+    margin: 0;
+    color: #234b35;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.cd-queue-form {
+    display: grid;
+    gap: 14px;
+}
+
+.cd-queue-form .mc-input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.cd-queue-instructions {
+    padding: 12px;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.cd-queue-instructions p {
+    margin: 8px 0 0;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 650px) {
+    .cd-queue-details {
+        grid-template-columns: 1fr;
+    }
+
+    .cd-queue-box {
+        padding: 16px;
+    }
+}
+#assignmentDialog {
+    padding: 0;
+    max-height: calc(100dvh - 32px);
+    overflow: hidden;
+}
+
+#assignmentDialog > .cd-assignment-form {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    max-height: calc(100dvh - 32px);
+    margin: 0;
+    overflow: hidden;
+}
+
+#assignmentDialog .cd-assignment-header {
+    flex: 0 0 auto;
+}
+
+#assignmentDialog .cd-assignment-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+}
+
+#assignmentDialog .cd-assignment-footer {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 32px;
+    border-top: 1px solid #e1ece5;
+    background: #fff;
+}
+
+#closeAssignmentDialog {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid #dce9e1;
+    border-radius: 12px;
+    background: #fff;
+    color: #24734e;
+    font-size: 26px;
+    cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    #assignmentDialog .cd-assignment-footer {
+        padding: 16px;
+    }
+}
 
 </style>
 
@@ -921,6 +1064,7 @@
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
 >
 {% endif %}
+
 {% endblock %}
 
 {% block content %}
@@ -1360,11 +1504,15 @@
                         </a>
                     </div>
 
-                {% elif can_assign %}
-                    {% if assignment_form.assigned_to.field.queryset.exists %}
+                        {% elif queue_entry %}
+            {% include "municipal_portal/complaints/_assignment_queue.html" %}
+
+        {% elif can_assign %}
+            {% include "municipal_portal/complaints/_assignment_queue.html" %}
+                    {% if assignment_form.team.field.queryset.exists %}
                         <div class="cd-assignment-summary">
                             <p class="cd-note">
-                                اختر قائد الفريق، وأضف تعليمات التنفيذ،
+                                اختر فريق صيانة متاحًا، وأضف تعليمات التنفيذ،
                                 ثم أنشئ أمر العمل من نافذة الإسناد.
                             </p>
 
@@ -1443,82 +1591,121 @@
         {% endif %}
     </section>
 
-    {% if can_assign and assignment_form.assigned_to.field.queryset.exists %}
+    {% if can_assign and assignment_form.team.field.queryset.exists %}
         <dialog
-            id="assignmentDialog"
-            class="cd-assignment-dialog"
-            aria-labelledby="assignmentDialogTitle"
-            data-has-errors="{{ assignment_form.errors|yesno:'true,false' }}"
-            dir="rtl"
+    id="assignmentDialog"
+    class="cd-assignment-dialog"
+    aria-labelledby="assignmentDialogTitle"
+    data-has-errors="{{ assignment_form.errors|yesno:'true,false' }}"
+    dir="rtl"
+>
+    <form
+        method="post"
+        class="cd-assignment-form"
+        data-assignment-form
+        {% if can_auto_assign %}novalidate{% endif %}
+    >
+        {% csrf_token %}
+
+        <input
+            type="hidden"
+            name="action"
+            value="{% if can_auto_assign %}queue{% else %}assign{% endif %}"
         >
-            <form method="post" class="cd-assignment-form" data-assignment-form>
-                {% csrf_token %}
 
-                <input type="hidden" name="action" value="assign">
+        <header class="cd-assignment-header">
+            <div>
+                <h2 id="assignmentDialogTitle">
+                    إسناد البلاغ
+                </h2>
 
-                <header class="cd-assignment-header">
-                    <div>
-                        <h2 id="assignmentDialogTitle">إسناد البلاغ</h2>
-                        <p>
-                            بلاغ رقم
-                            <bdi>{{ complaint.reference_number }}</bdi>
-                        </p>
-                    </div>
+                <p>
+                    بلاغ رقم
+                    <bdi>{{ complaint.reference_number }}</bdi>
+                </p>
+            </div>
 
-                    <button
-                        type="button"
-                        class="cd-icon-button"
-                        id="closeAssignmentDialog"
-                        aria-label="إغلاق نافذة الإسناد"
-                    >
-                        &times;
-                    </button>
-                </header>
+            <button
+                type="button"
+                id="closeAssignmentDialog"
+                class="cd-assignment-close"
+                aria-label="إغلاق نافذة الإسناد"
+            >
+                ×
+            </button>
+        </header>
 
-                <div class="cd-assignment-body">
-                    {% if assignment_form.non_field_errors %}
-                        <div class="cd-errors" role="alert">
-                            {{ assignment_form.non_field_errors }}
-                        </div>
+        <div class="cd-assignment-body">
+            {% if assignment_form.non_field_errors %}
+                <div class="cd-errors" role="alert">
+                    {{ assignment_form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            {% if can_auto_assign %}
+                <p class="cd-note">
+                    {% if service_waiting_count %}
+                        توجد طلبات انتظار لهذه الخدمة
+                        لها أولوية الإسناد.
+                    {% else %}
+                        جميع فرق الخدمة مشغولة حاليًا.
                     {% endif %}
 
-                    {% for field in assignment_form %}
-                        <div class="cd-field">
-                            <label for="{{ field.id_for_label }}">
-                                {{ field.label }}
-                            </label>
+                    اضغط «الإسناد التلقائي عند توفر فريق»
+                    لحفظ الطلب والتعليمات.
+                    سيُنشأ أمر العمل ويُرسل إلى الفريق
+                    تلقائيًا عند توفره، حسب أقدمية الانتظار.
+                </p>
+            {% endif %}
 
-                            {{ field }}
+            {% for field in assignment_form %}
+                <div class="cd-field">
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                    </label>
 
-                            {% if field.help_text %}
-                                <small class="cd-help">
-                                    {{ field.help_text }}
-                                </small>
-                            {% endif %}
+                    {{ field }}
 
-                            {{ field.errors }}
-                        </div>
-                    {% endfor %}
+                    {% if can_auto_assign and field.name == "team" %}
+                        <small class="cd-help">
+                            سيُحدد الفريق تلقائيًا حسب توفره
+                            وترتيب الانتظار.
+                        </small>
+
+                    {% elif field.help_text %}
+                        <small class="cd-help">
+                            {{ field.help_text }}
+                        </small>
+                    {% endif %}
+
+                    {{ field.errors }}
                 </div>
+            {% endfor %}
+        </div>
 
-                <footer class="cd-assignment-actions">
-                    <button
-                        type="button"
-                        class="cd-button cd-button--secondary cd-button--compact"
-                        id="cancelAssignmentDialog"
-                    >
-                        إلغاء
-                    </button>
+        <footer class="cd-assignment-footer">
+            <button
+                type="submit"
+                id="confirmAssignmentSubmit"
+                class="cd-button cd-button--compact"
+            >
+                {% if can_auto_assign %}
+                    الإسناد التلقائي عند توفر فريق
+                {% else %}
+                    تأكيد الإسناد وإنشاء أمر العمل
+                {% endif %}
+            </button>
 
-                    <button
-                        type="submit"
-                        class="cd-button cd-button--compact"
-                    >
-                        تأكيد الإسناد وإنشاء أمر العمل
-                    </button>
-                </footer>
-            </form>
-        </dialog>
+            <button
+                type="button"
+                id="cancelAssignmentDialog"
+                class="cd-button cd-button--secondary"
+            >
+                إلغاء
+            </button>
+        </footer>
+    </form>
+</dialog>
     {% endif %}
 
     {% if work_order %}

@@ -1,0 +1,33 @@
+<nav
+  class="tabs"
+  aria-label="إدارة المستخدمين والصلاحيات والفرق"
+  style="flex-wrap: wrap;"
+>
+  <a
+    href="{% url 'analytical_auth:users' %}?tab=users"
+    {% if tab == "users" %}aria-current="page"{% endif %}
+  >
+    المستخدمون
+  </a>
+
+  <a
+    href="{% url 'analytical_auth:teams' %}"
+    {% if tab == "teams" %}aria-current="page"{% endif %}
+  >
+    فرق الصيانة
+  </a>
+
+  <a
+    href="{% url 'analytical_auth:users' %}?tab=permissions"
+    {% if tab == "permissions" %}aria-current="page"{% endif %}
+  >
+    الصلاحيات
+  </a>
+
+  <a
+    href="{% url 'analytical_auth:users' %}?tab=activity"
+    {% if tab == "activity" %}aria-current="page"{% endif %}
+  >
+    سجل النشاط
+  </a>
+</nav>

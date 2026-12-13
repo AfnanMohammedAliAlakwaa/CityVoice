@@ -1,0 +1,42 @@
+﻿source_entity,query_type,query
+services,SELECT / read-only snapshot,"SELECT id, name_ar, is_active, updated_at FROM municipal_services_municipalservice"
+categories,SELECT / read-only snapshot,"SELECT id, service_id, name_ar, is_active, updated_at FROM municipal_services_servicecategory"
+districts,SELECT / read-only snapshot,"SELECT id, name_ar, is_active, updated_at,
+        CASE WHEN boundary IS NULL THEN false ELSE
+          ST_SRID(boundary)=4326 AND NOT ST_IsEmpty(boundary) AND ST_IsValid(boundary,0) END AS boundary_usable
+        FROM locations_district"
+neighborhoods,SELECT / read-only snapshot,"SELECT id, district_id, name_ar, is_active, boundary_source, updated_at,
+        CASE WHEN boundary IS NULL THEN false ELSE
+          ST_SRID(boundary)=4326 AND NOT ST_IsEmpty(boundary) AND ST_IsValid(boundary,0) END AS boundary_usable
+        FROM locations_neighborhood"
+asset_types,SELECT / read-only snapshot,"SELECT id, service_id, name_ar, is_active, updated_at FROM assets_assettype"
+assets,SELECT / read-only snapshot,"SELECT id, asset_code, asset_type_id, name_ar, status, condition, updated_at FROM assets_municipalasset"
+teams,SELECT / read-only snapshot,"SELECT id, name, service_id, is_active, updated_at FROM maintenance_maintenanceteam"
+workers,SELECT / read-only snapshot,"SELECT id, username, first_name, last_name, is_active, role, worker_service_id FROM accounts_user
+        WHERE role = 'field_worker' OR id IN (SELECT assigned_to_id FROM maintenance_workorder)
+        OR id IN (SELECT previous_assigned_to_id FROM maintenance_workorderassignmenthistory)
+        OR id IN (SELECT new_assigned_to_id FROM maintenance_workorderassignmenthistory)"
+complaints,SELECT / read-only snapshot,"SELECT c.id, c.reference_number, c.service_id, c.category_id, c.asset_id, c.neighborhood_id,
+        c.priority, c.status, c.created_at, c.updated_at, c.photo,
+        CASE WHEN ST_IsEmpty(c.location) THEN NULL ELSE ST_X(c.location) END AS longitude,
+        CASE WHEN ST_IsEmpty(c.location) THEN NULL ELSE ST_Y(c.location) END AS latitude,
+        ST_SRID(c.location) AS srid,
+        ARRAY(SELECT d.id FROM locations_district d WHERE d.is_active AND
+          CASE WHEN d.boundary IS NOT NULL AND ST_SRID(d.boundary)=4326
+            AND ST_IsValid(d.boundary,0) AND NOT ST_IsEmpty(d.boundary)
+            AND c.location IS NOT NULL AND ST_SRID(c.location)=4326 AND NOT ST_IsEmpty(c.location)
+          THEN ST_Covers(d.boundary,c.location) ELSE false END ORDER BY d.id) AS covering_district_ids,
+        ARRAY(SELECT n.id FROM locations_neighborhood n JOIN locations_district d ON n.district_id=d.id
+          WHERE n.is_active AND d.is_active AND
+          CASE WHEN n.boundary IS NOT NULL AND ST_SRID(n.boundary)=4326
+            AND ST_IsValid(n.boundary,0) AND NOT ST_IsEmpty(n.boundary)
+            AND c.location IS NOT NULL AND ST_SRID(c.location)=4326 AND NOT ST_IsEmpty(c.location)
+          THEN ST_Covers(n.boundary,c.location) ELSE false END ORDER BY n.id) AS covering_neighborhood_ids
+        FROM complaints_complaint c"
+history,SELECT / read-only snapshot,"SELECT id, complaint_id, action, changes, created_at FROM complaints_complainthistory"
+feedback,SELECT / read-only snapshot,"SELECT id, complaint_id, rating, comment, created_at, updated_at FROM feedback_complaintfeedback"
+orders,SELECT / read-only snapshot,"SELECT id, complaint_id, team_id, assigned_to_id, status, scheduled_for,
+        accepted_at, started_at, completed_at, completion_result, asset_condition_after,
+        completion_photo, created_at, updated_at FROM maintenance_workorder"
+assignments,SELECT / read-only snapshot,"SELECT id, work_order_id, previous_assigned_to_id, new_assigned_to_id, created_at FROM maintenance_workorderassignmenthistory"
+queue,SELECT / read-only snapshot,"SELECT id, complaint_id, service_id, status, work_order_id, created_at, processed_at, updated_at FROM maintenance_workorderqueueentry"

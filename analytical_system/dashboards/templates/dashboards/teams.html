@@ -1,0 +1,153 @@
+{% extends "dashboards/base_analytics.html" %}
+
+{% block title %}فرق الصيانة{% endblock %}
+
+{% block content %}
+<h1>المستخدمون والصلاحيات</h1>
+{% include "dashboards/_management_tabs.html" %}
+<style>
+  .teams-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+
+  .teams-heading h2 { margin: 0 0 8px; }
+  .teams-heading p { margin: 0; opacity: .75; }
+
+  .teams-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 22px;
+    border-radius: 12px;
+    background: #18784e;
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+  }
+
+  .teams-panel {
+    border: 1px solid rgba(125, 145, 135, .35);
+    border-radius: 20px;
+    padding: 24px;
+  }
+
+  .teams-table-wrap { overflow-x: auto; }
+
+  .teams-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: right;
+  }
+
+  .teams-table th,
+  .teams-table td {
+    padding: 16px 12px;
+    border-bottom: 1px solid rgba(125, 145, 135, .25);
+    vertical-align: top;
+  }
+
+  .teams-table tbody tr:last-child td { border-bottom: 0; }
+
+  .teams-members {
+    display: block;
+    font-size: .88em;
+    opacity: .75;
+    margin-top: 8px;
+    max-width: 300px;
+    line-height: 1.8;
+  }
+
+  .teams-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border: 1px solid rgba(125, 145, 135, .4);
+    border-radius: 30px;
+    white-space: nowrap;
+  }
+
+  .teams-empty {
+    text-align: center;
+    padding: 36px 16px;
+    line-height: 1.9;
+  }
+
+  .teams-error {
+    padding: 16px;
+    border: 1px solid #b56b51;
+    border-radius: 12px;
+  }
+</style>
+
+<div class="teams-heading">
+  <div>
+    <h2>فرق الصيانة</h2>
+    <p>إدارة الفرق وخدماتها وقادتها وأعضائها.</p>
+  </div>
+
+  <a class="teams-button" href="{% url 'analytical_auth:team_create' %}">
+    إضافة فريق
+  </a>
+</div>
+
+{% if connection_error %}
+  <p class="teams-error" role="alert">{{ connection_error }}</p>
+{% else %}
+  <section class="teams-panel">
+    {% if teams %}
+      <div class="teams-table-wrap">
+        <table class="teams-table">
+          <thead>
+            <tr>
+              <th scope="col">الفريق</th>
+              <th scope="col">الخدمة</th>
+              <th scope="col">القائد</th>
+              <th scope="col">الأعضاء</th>
+              <th scope="col">الحالة</th>
+              <th scope="col">الإجراء</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for team in teams %}
+              <tr>
+                <td><strong>{{ team.name }}</strong></td>
+                <td>{{ team.service_name }}</td>
+                <td>{{ team.leader_name }}</td>
+
+                <td>
+                  {{ team.member_count }} عضو
+                  <span class="teams-members">
+                    {{ team.member_names|join:"، " }}
+                  </span>
+                </td>
+
+                <td>
+                  <span class="teams-badge">
+                    {% if team.is_active %}مفعّل{% else %}غير مفعّل{% endif %}
+                  </span>
+                </td>
+
+                <td>
+                  <a href="{% url 'analytical_auth:team_edit' team.id %}">
+                    تعديل
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="teams-empty">
+        <h2>لم تُضف فرق صيانة بعد</h2>
+        <p>أضيفي فريقًا وحددي خدمته وقائده وأعضاءه.</p>
+      </div>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

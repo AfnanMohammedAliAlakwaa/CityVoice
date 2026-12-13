@@ -16,9 +16,17 @@ SCOPES = (
     ('view_etlrun', 'مستودع البيانات'),
 )
 ACTIONS = {
-    'login': 'تسجيل دخول', 'logout': 'تسجيل خروج',
-    'create': 'إنشاء حساب', 'account': 'تعديل حساب',
-    'permissions': 'تعديل الصلاحيات', 'reset': 'إعادة تعيين كلمة المرور',
+    "login": "تسجيل دخول",
+    "logout": "تسجيل خروج",
+    "create": "إنشاء حساب",
+    "account": "تعديل حساب",
+    "permissions": "تعديل الصلاحيات",
+    "reset": "إعادة تعيين كلمة المرور",
+    "team_create": "إنشاء فريق صيانة",
+    "team_update": "تعديل فريق صيانة",
+        "operational_create": "إنشاء حساب موظف أو عامل",
+    "operational_update": "تعديل حساب موظف أو عامل",
+    "operational_reset": "تغيير كلمة مرور موظف أو عامل",
 }
 AUDIT_PREFIX = 'cityvoice.analytics:'
 logger = logging.getLogger(__name__)

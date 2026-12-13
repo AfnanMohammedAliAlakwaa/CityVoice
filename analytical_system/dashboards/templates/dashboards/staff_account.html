@@ -1,0 +1,354 @@
+{% extends "dashboards/base_analytics.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<h1>المستخدمون والصلاحيات</h1>
+
+{% include "dashboards/_management_tabs.html" %}
+
+<style>
+  .staff-panel {
+    max-width: 950px;
+    margin-top: 24px;
+  }
+
+  .staff-description {
+    line-height: 1.9;
+    margin-bottom: 24px;
+  }
+
+  .staff-section {
+    min-width: 0;
+    margin: 24px 0 0;
+    padding: 22px;
+    border: 1px solid rgba(125, 145, 135, .35);
+    border-radius: 16px;
+  }
+
+  .staff-section legend {
+    padding: 0 10px;
+    font-weight: bold;
+  }
+
+  .staff-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+  }
+
+  .staff-field label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+  }
+
+  .staff-field input:not([type="checkbox"]),
+  .staff-field select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid rgba(125, 145, 135, .45);
+    border-radius: 12px;
+  }
+
+  .staff-field select option {
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .staff-field input[type="password"],
+  .staff-field input[type="email"] {
+    direction: ltr;
+    text-align: right;
+  }
+
+  .staff-role {
+    max-width: 420px;
+  }
+
+  .staff-note {
+    margin: 16px 0 0;
+    line-height: 1.9;
+  }
+
+  .staff-active {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 24px;
+    cursor: pointer;
+  }
+
+  .staff-active input {
+    width: 18px;
+    height: 18px;
+    accent-color: #18784e;
+  }
+
+  .staff-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    margin-top: 28px;
+  }
+
+  .staff-panel .errorlist {
+    color: #b95044;
+    line-height: 1.8;
+  }
+
+  .staff-panel [hidden] {
+    display: none !important;
+  }
+
+  @media (max-width: 700px) {
+    .staff-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .staff-section {
+      padding: 16px;
+    }
+  }
+  /* يظهر النص الافتراضي بلون باهت */
+#id_worker_service:has(option[value=""]:checked) {
+  color: #8a939b;
+}
+
+/* أسماء الخدمات تظهر بلون عادي داخل القائمة */
+#id_worker_service option {
+  color: CanvasText;
+}
+</style>
+
+<section class="card staff-panel">
+  <h2 id="staff-title">{{ title }}</h2>
+
+  {% if account %}
+    <p class="source">
+      اسم المستخدم:
+      <bdi>{{ account.username }}</bdi>
+    </p>
+  {% endif %}
+
+  {% if connection_error %}
+    <p role="alert">{{ connection_error }}</p>
+
+    <a class="button secondary"
+       href="{% url 'analytical_auth:users' %}">
+      العودة إلى المستخدمين
+    </a>
+  {% else %}
+
+    <form method="post"
+          id="staff-form"
+          data-editing="{% if account %}true{% else %}false{% endif %}">
+      {% csrf_token %}
+
+      {{ form.non_field_errors }}
+
+      {% if form.role %}
+
+        <div class="staff-field staff-role">
+          {{ form.role.label_tag }}
+          {{ form.role }}
+          {{ form.role.errors }}
+        </div>
+
+        <p id="staff-description"
+           class="staff-description"
+           aria-live="polite">
+          {% if form.role.value == "field_worker" %}
+            حساب عامل الصيانة لمتابعة المهام الميدانية وتسجيل التنفيذ.
+          {% elif form.role.value == "municipal_manager" %}
+            حساب المدير لمتابعة الخدمات والنتائج وإدارة المستخدمين والفرق.
+          {% else %}
+            حساب موظف البلدية لمراجعة البلاغات وإسناد أوامر العمل ومتابعتها.
+          {% endif %}
+        </p>
+
+        <fieldset class="staff-section">
+          <legend>البيانات الشخصية</legend>
+
+          <div class="staff-grid">
+            {% for field in form %}
+              {% if field.name == "first_name" or field.name == "last_name" or field.name == "email" or field.name == "phone_number" %}
+                <div class="staff-field">
+                  {{ field.label_tag }}
+                  {{ field }}
+                  {{ field.errors }}
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </fieldset>
+
+        <fieldset class="staff-section">
+          <legend>بيانات الدخول</legend>
+
+          <div class="staff-grid">
+            {% for field in form %}
+              {% if field.name == "username" or field.name == "password1" or field.name == "password2" %}
+                <div class="staff-field">
+                  {{ field.label_tag }}
+                  {{ field }}
+                  {{ field.errors }}
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+
+          {% if account %}
+            <p class="staff-note">
+              لتغيير كلمة المرور، استخدمي الرابط الموجود أسفل النموذج.
+            </p>
+          {% endif %}
+        </fieldset>
+
+        <fieldset class="staff-section"
+                  id="worker-section"
+                  {% if form.role.value != "field_worker" %}hidden{% endif %}>
+          <legend>بيانات عامل الصيانة</legend>
+
+          <div class="staff-field">
+            <label for="{{ form.worker_service.id_for_label }}">
+              الخدمة التي يعمل بها
+            </label>
+
+            {{ form.worker_service }}
+            {{ form.worker_service.errors }}
+          </div>
+
+          <p class="staff-note">
+            بعد حفظ حساب العامل، أضفه إلى الفريق المناسب
+            من تبويب «فرق الصيانة».
+            ومن هناك يمكن تحديده قائدًا للفريق أو عضوًا فيه.
+          </p>
+        </fieldset>
+
+        <div>
+          <label class="staff-active"
+                 for="{{ form.is_active.id_for_label }}">
+            {{ form.is_active }}
+            <span>{{ form.is_active.label }}</span>
+          </label>
+
+          {{ form.is_active.errors }}
+        </div>
+
+      {% else %}
+
+        <fieldset class="staff-section">
+          <legend>كلمة المرور الجديدة</legend>
+
+          <div class="staff-grid">
+            {% for field in form %}
+              <div class="staff-field">
+                {{ field.label_tag }}
+                {{ field }}
+                {{ field.errors }}
+              </div>
+            {% endfor %}
+          </div>
+        </fieldset>
+
+      {% endif %}
+
+      <div class="staff-actions">
+        <button class="button" type="submit">
+          حفظ
+        </button>
+
+        <a href="{% url 'analytical_auth:users' %}">
+          إلغاء
+        </a>
+
+        {% if account and form.role %}
+          <a href="{% url 'analytical_auth:staff_reset' account.id %}">
+            تغيير كلمة المرور
+          </a>
+        {% endif %}
+      </div>
+    </form>
+
+  {% endif %}
+</section>
+
+<script>
+  (() => {
+    const form = document.getElementById("staff-form");
+    const role = document.getElementById("id_role");
+    const title = document.getElementById("staff-title");
+    const description = document.getElementById("staff-description");
+    const workerSection = document.getElementById("worker-section");
+    const service = document.getElementById("id_worker_service");
+
+    if (
+      !form ||
+      !role ||
+      !title ||
+      !description ||
+      !workerSection ||
+      !service
+    ) {
+      return;
+    }
+
+    const roles = {
+      municipal_employee: {
+        name: "موظف البلدية",
+        createTitle: "إضافة موظف بلدية",
+        description:
+          "حساب موظف البلدية لمراجعة البلاغات وإسناد أوامر العمل ومتابعتها."
+      },
+
+      field_worker: {
+        name: "عامل الصيانة",
+        createTitle: "إضافة عامل صيانة",
+        description:
+          "حساب عامل الصيانة لمتابعة المهام الميدانية وتسجيل التنفيذ."
+      },
+
+      municipal_manager: {
+        name: "المدير",
+        createTitle: "إضافة مدير",
+        description:
+          "حساب المدير لمتابعة الخدمات والنتائج وإدارة المستخدمين والفرق."
+      }
+    };
+
+    function updateAccountForm() {
+      const selected = roles[role.value];
+
+      if (!selected) {
+        workerSection.hidden = true;
+        service.disabled = true;
+        service.required = false;
+        return;
+      }
+
+      const isWorker = role.value === "field_worker";
+      const isEditing = form.dataset.editing === "true";
+
+      title.textContent = isEditing
+        ? `تعديل حساب ${selected.name}`
+        : selected.createTitle;
+
+      document.title = `${title.textContent} | CityVoice`;
+      description.textContent = selected.description;
+
+      workerSection.hidden = !isWorker;
+      service.disabled = !isWorker;
+      service.required = isWorker;
+    }
+
+    role.addEventListener("change", updateAccountForm);
+    updateAccountForm();
+  })();
+</script>
+{% endblock %}

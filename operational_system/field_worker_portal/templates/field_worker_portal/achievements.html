@@ -236,12 +236,14 @@
 
                     <div class="achievement-actions">
                         {% if order.status == "in_progress" %}
+                        {% if order.can_manage_order %}
                             <a
                                 class="achievement-button achievement-button--primary"
                                 href="{% url 'field_worker_portal:complete_task' order.pk %}"
                             >
                                 تسجيل الإنجاز
                             </a>
+                            {% endif %}
                         {% else %}
                             <a
     class="achievement-button achievement-button--primary"

@@ -25,7 +25,7 @@ class AnalyticalAuthenticationForm(AuthenticationForm):
 
         if not can_sign_in(user):
             raise ValidationError(
-                "هذا الحساب غير مخوّل بالدخول إلى النظام التحليلي.",
+                "هذا الحساب غير مخوّل بالدخول إلى لوحة الإدارة.",
                 code="analytics_access",
             )
 

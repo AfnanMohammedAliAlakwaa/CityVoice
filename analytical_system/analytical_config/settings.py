@@ -182,3 +182,16 @@ LOGOUT_REDIRECT_URL = "analytical_auth:login"
 
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# CityVoice unified manager login
+AUTHENTICATION_BACKENDS = [
+    "dashboards.manager_backends.LocalAccountBackend",
+    "dashboards.manager_backends.MunicipalManagerBackend",
+]
+SESSION_COOKIE_NAME = "cityvoice_admin_session"
+
+if not globals().get("MEDIA_URL"):
+    MEDIA_URL = "/media/"
+
+if not globals().get("MEDIA_ROOT"):
+    MEDIA_ROOT = BASE_DIR / "media"

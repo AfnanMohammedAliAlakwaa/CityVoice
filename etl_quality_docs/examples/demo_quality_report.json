@@ -1,0 +1,405 @@
+{
+  "mode": "published",
+  "etl_run": 1,
+  "status": "succeeded",
+  "snapshot_at": "2026-12-07T11:00:00+00:00",
+  "rows_rejected": 5,
+  "loaded_counts": {
+    "DimServiceCategory": 1,
+    "DimLocation": 1,
+    "DimAsset": 1,
+    "DimFieldWorker": 1,
+    "DimMaintenanceTeam": 1,
+    "FactComplaint": 2,
+    "FactWorkOrder": 1
+  },
+  "data_quality": {
+    "ruleset_version": "cityvoice-dq-2.0",
+    "future_tolerance_seconds": 300,
+    "issues_by_severity": {
+      "info": 4,
+      "error": 5,
+      "warning": 8
+    },
+    "issues_by_rule": {
+      "NORMALIZED_VALUE": 3,
+      "INVALID_CODE": 1,
+      "DUPLICATE_IDENTICAL": 1,
+      "INVALID_HISTORY": 2,
+      "INVALID_COMMENT": 1,
+      "INVALID_FEEDBACK": 1,
+      "INVALID_COORDINATES": 1,
+      "INVALID_QUEUE": 1,
+      "MISSING_HISTORY": 2,
+      "STATE_MISMATCH": 2,
+      "SPATIAL_OUTSIDE": 1,
+      "NEIGHBORHOOD_AMBIGUOUS": 1
+    },
+    "source_reconciliation": {
+      "services": {
+        "extracted": 1,
+        "invalid": 0,
+        "duplicate_conflicts": 0,
+        "identical_duplicates": 0,
+        "accepted_source_rows": 1,
+        "quarantined_rows": 0
+      },
+      "categories": {
+        "extracted": 1,
+        "invalid": 0,
+        "duplicate_conflicts": 0,
+        "identical_duplicates": 0,
+        "accepted_source_rows": 1,
+        "quarantined_rows": 0
+      },
+      "districts": {
+        "extracted": 1,
+        "invalid": 0,
+        "duplicate_conflicts": 0,
+        "identical_duplicates": 0,
+        "accepted_source_rows": 1,
+        "quarantined_rows": 0
+      },
+      "neighborhoods": {
+        "extracted": 1,
+        "invalid": 0,
+        "duplicate_conflicts": 0,
+        "identical_duplicates": 0,
+        "accepted_source_rows": 1,
+        "quarantined_rows": 0
+      },
+      "asset_types": {
+        "extracted": 1,
+        "invalid": 0,
+        "duplicate_conflicts": 0,
+        "identical_duplicates": 0,
+        "accepted_source_rows": 1,
+        "quarantined_rows": 0
+      },
+      "assets": {
+        "extracted": 1,
+        "invalid": 0,
+        "duplicate_conflicts": 0,
+        "identical_duplicates": 0,
+        "accepted_source_rows": 1,
+        "quarantined_rows": 0
+      },
+      "teams": {
+        "extracted": 1,
+        "invalid": 0,
+        "duplicate_conflicts": 0,
+        "identical_duplicates": 0,
+        "accepted_source_rows": 1,
+        "quarantined_rows": 0
+      },
+      "workers": {
+        "extracted": 1,
+        "invalid": 0,
+        "duplicate_conflicts": 0,
+        "identical_duplicates": 0,
+        "accepted_source_rows": 1,
+        "quarantined_rows": 0
+      },
+      "complaints": {
+        "extracted": 5,
+        "invalid": 1,
+        "duplicate_conflicts": 0,
+        "identical_duplicates": 1,
+        "accepted_source_rows": 2,
+        "quarantined_rows": 2
+      },
+      "history": {
+        "extracted": 1,
+        "invalid": 1,
+        "duplicate_conflicts": 0,
+        "identical_duplicates": 0,
+        "accepted_source_rows": 0,
+        "quarantined_rows": 1
+      },
+      "feedback": {
+        "extracted": 2,
+        "invalid": 1,
+        "duplicate_conflicts": 0,
+        "identical_duplicates": 0,
+        "accepted_source_rows": 1,
+        "quarantined_rows": 1
+      },
+      "orders": {
+        "extracted": 1,
+        "invalid": 0,
+        "duplicate_conflicts": 0,
+        "identical_duplicates": 0,
+        "accepted_source_rows": 1,
+        "quarantined_rows": 0
+      },
+      "assignments": {
+        "extracted": 0,
+        "invalid": 0,
+        "duplicate_conflicts": 0,
+        "identical_duplicates": 0,
+        "accepted_source_rows": 0,
+        "quarantined_rows": 0
+      },
+      "queue": {
+        "extracted": 2,
+        "invalid": 0,
+        "duplicate_conflicts": 0,
+        "identical_duplicates": 0,
+        "accepted_source_rows": 1,
+        "quarantined_rows": 1
+      }
+    }
+  },
+  "issues": [
+    {
+      "source_entity": "complaints",
+      "source_record_id": "9",
+      "rule_code": "NORMALIZED_VALUE",
+      "field_name": "priority",
+      "severity": "info",
+      "action": "normalize",
+      "message": "Safe explicit code/number/boolean/outer whitespace normalization",
+      "details": {}
+    },
+    {
+      "source_entity": "complaints",
+      "source_record_id": "39",
+      "rule_code": "INVALID_CODE",
+      "field_name": "priority",
+      "severity": "error",
+      "action": "quarantine",
+      "message": "Required code outside explicit dictionary quarantined",
+      "details": {}
+    },
+    {
+      "source_entity": "complaints",
+      "source_record_id": "9",
+      "rule_code": "NORMALIZED_VALUE",
+      "field_name": "priority",
+      "severity": "info",
+      "action": "normalize",
+      "message": "Safe explicit code/number/boolean/outer whitespace normalization",
+      "details": {}
+    },
+    {
+      "source_entity": "complaints",
+      "source_record_id": "9",
+      "rule_code": "DUPLICATE_IDENTICAL",
+      "field_name": "id",
+      "severity": "info",
+      "action": "deduplicate",
+      "message": "Identical repeated source identity collapsed once",
+      "details": {}
+    },
+    {
+      "source_entity": "history",
+      "source_record_id": "20",
+      "rule_code": "INVALID_HISTORY",
+      "field_name": "changes",
+      "severity": "error",
+      "action": "quarantine",
+      "message": "History payload/action invalid; history-derived metrics marked incomplete",
+      "details": {}
+    },
+    {
+      "source_entity": "feedback",
+      "source_record_id": "21",
+      "rule_code": "NORMALIZED_VALUE",
+      "field_name": "rating",
+      "severity": "info",
+      "action": "normalize",
+      "message": "Safe explicit code/number/boolean/outer whitespace normalization",
+      "details": {}
+    },
+    {
+      "source_entity": "feedback",
+      "source_record_id": "21",
+      "rule_code": "INVALID_COMMENT",
+      "field_name": "comment",
+      "severity": "warning",
+      "action": "omit_field",
+      "message": "Overlong/non-text feedback comment omitted; valid rating preserved",
+      "details": {}
+    },
+    {
+      "source_entity": "feedback",
+      "source_record_id": "84",
+      "rule_code": "INVALID_FEEDBACK",
+      "field_name": "rating",
+      "severity": "error",
+      "action": "quarantine",
+      "message": "Rating outside integer 1..5, duplicate, orphan or inconsistent date",
+      "details": {}
+    },
+    {
+      "source_entity": "complaints",
+      "source_record_id": "29",
+      "rule_code": "INVALID_COORDINATES",
+      "field_name": "location",
+      "severity": "error",
+      "action": "quarantine",
+      "message": "Missing/nonfinite/out-of-range/wrong-SRID point quarantined",
+      "details": {}
+    },
+    {
+      "source_entity": "queue",
+      "source_record_id": "23",
+      "rule_code": "INVALID_QUEUE",
+      "field_name": "state_or_binding",
+      "severity": "error",
+      "action": "quarantine",
+      "message": "Invalid queue state/binding/timing; parent retained with unknown queue metrics",
+      "details": {}
+    },
+    {
+      "source_entity": "complaints",
+      "source_record_id": "9",
+      "rule_code": "MISSING_HISTORY",
+      "field_name": "history",
+      "severity": "warning",
+      "action": "mark_incomplete",
+      "message": "No available action history for a non-submitted complaint; earliest-event metrics unknown",
+      "details": {}
+    },
+    {
+      "source_entity": "complaints",
+      "source_record_id": "9",
+      "rule_code": "STATE_MISMATCH",
+      "field_name": "child_data",
+      "severity": "warning",
+      "action": "mark_incomplete",
+      "message": "State and recorded milestones/result disagree; review required",
+      "details": {}
+    },
+    {
+      "source_entity": "complaints",
+      "source_record_id": "19",
+      "rule_code": "MISSING_HISTORY",
+      "field_name": "history",
+      "severity": "warning",
+      "action": "mark_incomplete",
+      "message": "No available action history for a non-submitted complaint; earliest-event metrics unknown",
+      "details": {}
+    },
+    {
+      "source_entity": "complaints",
+      "source_record_id": "19",
+      "rule_code": "SPATIAL_OUTSIDE",
+      "field_name": "location",
+      "severity": "warning",
+      "action": "flag",
+      "message": "Valid coordinates outside configured district: flag, do not relocate",
+      "details": {}
+    },
+    {
+      "source_entity": "complaints",
+      "source_record_id": "19",
+      "rule_code": "NEIGHBORHOOD_AMBIGUOUS",
+      "field_name": "neighborhood_id",
+      "severity": "warning",
+      "action": "flag",
+      "message": "Multiple/approximate candidates: no automatic neighborhood guess",
+      "details": {}
+    },
+    {
+      "source_entity": "complaints",
+      "source_record_id": "19",
+      "rule_code": "STATE_MISMATCH",
+      "field_name": "child_data",
+      "severity": "warning",
+      "action": "mark_incomplete",
+      "message": "State and recorded milestones/result disagree; review required",
+      "details": {}
+    },
+    {
+      "source_entity": "orders",
+      "source_record_id": "10",
+      "rule_code": "INVALID_HISTORY",
+      "field_name": "asset_at_completion",
+      "severity": "warning",
+      "action": "omit_observation",
+      "message": "History payload/action invalid; history-derived metrics marked incomplete",
+      "details": {}
+    }
+  ],
+  "rejected_records": [
+    {
+      "source_entity": "queue",
+      "source_record_id": "23",
+      "reason_code": "INVALID_QUEUE",
+      "reason": "Invalid queue state/binding/timing; parent retained with unknown queue metrics"
+    },
+    {
+      "source_entity": "complaints",
+      "source_record_id": "29",
+      "reason_code": "INVALID_COORDINATES",
+      "reason": "Missing/nonfinite/out-of-range/wrong-SRID point quarantined"
+    },
+    {
+      "source_entity": "feedback",
+      "source_record_id": "84",
+      "reason_code": "INVALID_FEEDBACK",
+      "reason": "Rating outside integer 1..5, duplicate, orphan or inconsistent date"
+    },
+    {
+      "source_entity": "history",
+      "source_record_id": "20",
+      "reason_code": "INVALID_HISTORY",
+      "reason": "History payload/action invalid; history-derived metrics marked incomplete"
+    },
+    {
+      "source_entity": "complaints",
+      "source_record_id": "39",
+      "reason_code": "INVALID_CODE",
+      "reason": "Required code outside explicit dictionary quarantined"
+    }
+  ],
+  "dataset": "SYNTHETIC DEMONSTRATION — isolated SQLite; not your operational records or a live PostGIS test",
+  "scenario_evidence": [
+    {
+      "scenario": "explicit normalization",
+      "expected": "HIGH -> high",
+      "passed": true
+    },
+    {
+      "scenario": "valid rating + invalid comment",
+      "expected": "rating 4 retained, no truncated comment",
+      "passed": true
+    },
+    {
+      "scenario": "invalid feedback child",
+      "expected": "parent 19 loaded, rating null",
+      "passed": true
+    },
+    {
+      "scenario": "invalid queue child",
+      "expected": "parent 19 loaded, waiting/count unknown",
+      "passed": true
+    },
+    {
+      "scenario": "outside district",
+      "expected": "outside point retained, not relocated",
+      "passed": true
+    },
+    {
+      "scenario": "invalid point + required code",
+      "expected": "29 and 39 quarantined",
+      "passed": true
+    },
+    {
+      "scenario": "malformed history",
+      "expected": "no guessed first-resolution date or asset observation",
+      "passed": true
+    },
+    {
+      "scenario": "identical duplicate",
+      "expected": "exactly two current complaints",
+      "passed": true
+    },
+    {
+      "scenario": "source immutability",
+      "expected": "input fixture unchanged",
+      "passed": true
+    }
+  ]
+}

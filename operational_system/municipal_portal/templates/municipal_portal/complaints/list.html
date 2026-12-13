@@ -16,6 +16,35 @@
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
 >
 <style>
+    .cl-waiting-summary {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 18px;
+        padding: 14px 18px;
+        border: 1px solid #eed6a7;
+        border-radius: 16px;
+        background: #fffaf0;
+        color: #805d15;
+    }
+    .cl-waiting-summary p { margin: 5px 0 0; font-size: 12px; }
+    .cl-waiting-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border: 1px solid #d4af65;
+        border-radius: 10px;
+        color: #805d15;
+        background: #fff;
+        text-decoration: none;
+    }
+    .cl-waiting-link:hover { background: #fff3d3; }
+    .cl-waiting-link:focus-visible { outline: 2px solid #805d15; outline-offset: 3px; }
+    .cl-badge.cl-status--waiting_for_team { background: #fff0cc; color: #805312; }
+
 
     .complaints-page {
 
@@ -1697,6 +1726,17 @@
 
 
 
+    <div class="cl-waiting-summary">
+        <div>
+            <strong>بانتظار توفر فريق: <bdi>{{ waiting_count }}</bdi></strong>
+            <p>العدد حسب البحث والخدمة والأولوية والفترة، بصرف النظر عن فلتر الحالة.</p>
+        </div>
+        <a href="{{ waiting_filter_url }}" class="cl-waiting-link"
+           {% if selected_status == "waiting_for_team" %}aria-current="page"{% endif %}>
+            عرض البلاغات المنتظرة
+        </a>
+    </div>
+
     <div class="cl-results-heading">
 
         <h2>
@@ -1807,11 +1847,17 @@
 
                         <div class="cl-badges">
 
+                            {% if complaint.is_waiting_for_team %}
+                                <span class="cl-badge cl-status--waiting_for_team">
+                                    بانتظار توفر فريق
+                                </span>
+                            {% else %}
                             <span class="cl-badge cl-status--{{ complaint.status }}">
 
                                 {{ complaint.get_status_display }}
 
                             </span>
+                            {% endif %}
 
 
 

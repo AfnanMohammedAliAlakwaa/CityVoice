@@ -937,26 +937,18 @@ document.addEventListener("DOMContentLoaded", function () {
     <p id="location-message" class="location-message" aria-live="polite">علامة المشكلة ظاهرة بالبرتقالي. اضغط «إظهار موقعي الحالي»، ثم اعرض المسار داخل التطبيق.</p>
     {% endif %}
 </section>
-<section class="task-section"><h2>تعليمات البلدية</h2><div class="instructions-box">{{ work_order.instructions|default:"لا توجد تعليمات إضافية."|linebreaksbr }}</div></section>
-{% if work_order.status == "assigned" %}<section class="task-section"><h2>قبول المهمة</h2><form method="post" data-accept-task action="{% url 'field_worker_portal:accept_task' work_order.pk %}">{% csrf_token %}<button class="task-primary-button" type="submit">قبول المهمة</button></form></section>{% elif work_order.status == "accepted" %}<section class="task-section"><h2>بدء التنفيذ</h2><form method="post" action="{% url 'field_worker_portal:start_task' work_order.pk %}">{% csrf_token %}<button class="task-primary-button task-primary-button--start" type="submit">بدء تنفيذ المهمة</button></form></section>{% elif work_order.status == "in_progress" %}
-<section class="task-section task-completion-action">
-    <div class="task-completion-content">
-        <h2>إنجاز المهمة</h2>
-        <p>
-            بعد الانتهاء من تنفيذ العمل، انتقل إلى صفحة الإنجاز
-            لإضافة الملاحظات وصورة ما بعد التنفيذ.
-        </p>
-    </div>
-    <a
-        class="task-completion-link"
-        href="{% url 'field_worker_portal:complete_task' work_order.pk %}"
-    >
-        تسجيل الإنجاز
-    </a>
-</section>
-{% elif work_order.status == "completed" %}<section class="task-section"><h2>نتيجة الإنجاز</h2><p class="completion-notes">{{ work_order.completion_notes }}</p>{% if work_order.completion_photo %}<img class="completion-image" src="{{ work_order.completion_photo.url }}" alt="صورة إنجاز أمر العمل">{% endif %}</section>{% endif %}</div>
-{% endblock %}
+<section class="task-section">
+    <h2>تعليمات البلدية</h2>
 
+    <div class="instructions-box">
+        {{ work_order.instructions|default:"لا توجد تعليمات إضافية."|linebreaksbr }}
+    </div>
+</section>
+
+{% include "field_worker_portal/_team_task_actions.html" %}
+
+</div>
+{% endblock %}
 {% block extra_js %}
 {% if complaint_latitude and complaint_longitude %}
 {{ maptiler_api_key|default:""|json_script:"worker-maptiler-key" }}

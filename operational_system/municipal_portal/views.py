@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from io import BytesIO
 
 from django.conf import settings
@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ObjectDoesNotExist
 from django.db.models.deletion import ProtectedError
-from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from django.http import HttpResponse, JsonResponse
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
@@ -23,7 +23,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from assets.models import AssetType, MunicipalAsset
 from complaints.models import Complaint
 from locations.models import LocationReference, Neighborhood
-from maintenance.models import WorkOrder
+from maintenance.models import WorkOrder, WorkOrderQueueEntry
 from municipal_services.models import MunicipalService
 from notifications.models import Notification
 
@@ -1104,15 +1104,20 @@ def asset_excel_template(request):
 
 @municipal_required
 def complaint_list(request):
+    waiting_status = "waiting_for_team"
+    waiting_label = "بانتظار توفر فريق"
+    waiting_entries = WorkOrderQueueEntry.objects.filter(
+        complaint_id=OuterRef("pk"),
+        status=WorkOrderQueueEntry.Status.WAITING,
+    )
     complaints = Complaint.objects.select_related(
         "citizen",
         "service",
         "category",
         "neighborhood",
+    ).annotate(
+        is_waiting_for_team=Exists(waiting_entries),
     )
-    map_complaints = complaints.filter(
-        location__isnull=False
-)
 
     search_query = request.GET.get("q", "").strip()
     selected_status = request.GET.get("status", "").strip()
@@ -1125,7 +1130,9 @@ def complaint_list(request):
     time_from = request.GET.get("time_from", "").strip()
     time_to = request.GET.get("time_to", "").strip()
 
-    valid_statuses = {value for value, _ in Complaint.Status.choices}
+    status_choices = list(Complaint.Status.choices)
+    status_choices.append((waiting_status, waiting_label))
+    valid_statuses = {value for value, _ in status_choices}
     valid_priorities = {value for value, _ in Complaint.Priority.choices}
     valid_periods = {"all", "hour", "today", "week", "month", "custom"}
 
@@ -1151,9 +1158,6 @@ def complaint_list(request):
             | Q(service__name_ar__icontains=search_query)
             | Q(category__name_ar__icontains=search_query)
         )
-
-    if selected_status:
-        complaints = complaints.filter(status=selected_status)
 
     if selected_priority:
         complaints = complaints.filter(priority=selected_priority)
@@ -1233,7 +1237,16 @@ def complaint_list(request):
         complaints = complaints.filter(
             service_id=int(selected_service)
     )
+    # Count pending requests within the other filters, independently of status.
+    waiting_count = complaints.filter(is_waiting_for_team=True).count()
+
+    if selected_status == waiting_status:
+        complaints = complaints.filter(is_waiting_for_team=True)
+    elif selected_status:
+        complaints = complaints.filter(status=selected_status)
+
     complaints = complaints.order_by("-created_at", "-pk")
+    map_complaints = complaints.filter(location__isnull=False)
     complaint_map_data = []
 
     for complaint in map_complaints:
@@ -1246,11 +1259,14 @@ def complaint_list(request):
                 ),
                 "service": complaint.service.name_ar,
                 "service_id": complaint.service_id,
-                "category": complaint.category.name_ar,
+                "category": complaint.category.name_ar if complaint.category else "غير محدد",
                 "status": complaint.status,
                 "status_label": (
-                    complaint.get_status_display()
+                    waiting_label
+                    if complaint.is_waiting_for_team
+                    else complaint.get_status_display()
                 ),
+                "is_waiting_for_team": complaint.is_waiting_for_team,
                 "priority": complaint.priority,
                 "priority_label": (
                     complaint.get_priority_display()
@@ -1319,6 +1335,12 @@ def complaint_list(request):
 
     query_parameters = request.GET.copy()
     query_parameters.pop("page", None)
+    waiting_parameters = query_parameters.copy()
+    waiting_parameters["status"] = waiting_status
+    waiting_filter_url = "{}?{}".format(
+        reverse("municipal_portal:complaint_list"),
+        waiting_parameters.urlencode(),
+    )
 
     has_active_filters = bool(
         search_query
@@ -1332,7 +1354,9 @@ def complaint_list(request):
         "complaints": complaints_page,
         "total_results": total_results,
         "services": MunicipalService.objects.all().order_by("name_ar"),
-        "status_choices": Complaint.Status.choices,
+        "status_choices": status_choices,
+        "waiting_count": waiting_count,
+        "waiting_filter_url": waiting_filter_url,
         "priority_choices": Complaint.Priority.choices,
         "search_query": search_query,
         "selected_status": selected_status,

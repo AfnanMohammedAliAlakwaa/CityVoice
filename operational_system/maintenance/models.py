@@ -4,6 +4,209 @@ from django.db import models
 from django.utils import timezone
 
 
+class MaintenanceTeam(models.Model):
+    name = models.CharField(
+        max_length=120,
+        verbose_name="اسم الفريق",
+    )
+
+    service = models.ForeignKey(
+        "municipal_services.MunicipalService",
+        on_delete=models.PROTECT,
+        related_name="maintenance_teams",
+        verbose_name="الخدمة",
+    )
+
+    members = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        through="MaintenanceTeamMember",
+        related_name="maintenance_teams",
+        blank=True,
+        verbose_name="أعضاء الفريق",
+    )
+
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name="الفريق مفعّل",
+    )
+
+    notes = models.TextField(
+        blank=True,
+        verbose_name="ملاحظات",
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="تاريخ الإنشاء",
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+        verbose_name="آخر تحديث",
+    )
+
+    @property
+    def leader(self):
+        membership = (
+            self.memberships
+            .select_related("worker")
+            .filter(role="leader")
+            .first()
+        )
+
+        return membership.worker if membership else None
+
+    def clean(self):
+        super().clean()
+
+        # يمنع تغيير خدمة الفريق إلى خدمة لا يتبعها أعضاؤه.
+        if self.pk and self.service_id:
+            incompatible_members = self.memberships.exclude(
+                worker__worker_service_id=self.service_id,
+            )
+
+            if incompatible_members.exists():
+                raise ValidationError(
+                    {
+                        "service": (
+                            "يوجد أعضاء لا يتبعون هذه الخدمة. "
+                            "عدّل عضويات الفريق قبل تغيير خدمته."
+                        )
+                    }
+                )
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.name} — {self.service.name_ar}"
+
+    class Meta:
+        ordering = [
+            "service__name_ar",
+            "name",
+        ]
+
+        verbose_name = "فريق صيانة"
+        verbose_name_plural = "فرق الصيانة"
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["service", "name"],
+                name="maintenance_unique_team_name",
+            ),
+        ]
+
+
+class MaintenanceTeamMember(models.Model):
+    class Role(models.TextChoices):
+        LEADER = "leader", "قائد الفريق"
+        MEMBER = "member", "عضو الفريق"
+
+    team = models.ForeignKey(
+        MaintenanceTeam,
+        on_delete=models.CASCADE,
+        related_name="memberships",
+        verbose_name="الفريق",
+    )
+
+    worker = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="maintenance_team_memberships",
+        limit_choices_to={
+            "role": "field_worker",
+        },
+        verbose_name="عامل الصيانة",
+    )
+
+    role = models.CharField(
+        max_length=10,
+        choices=Role.choices,
+        default=Role.MEMBER,
+        verbose_name="الدور داخل الفريق",
+    )
+
+    joined_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="تاريخ الانضمام",
+    )
+
+    def clean(self):
+        super().clean()
+
+        if not self.worker_id:
+            return
+
+        worker = self.worker
+
+        if worker.role != "field_worker":
+            raise ValidationError(
+                {
+                    "worker": (
+                        "يجب اختيار مستخدم بدور عامل صيانة."
+                    )
+                }
+            )
+
+        if not worker.is_active:
+            raise ValidationError(
+                {
+                    "worker": (
+                        "حساب عامل الصيانة غير مفعّل."
+                    )
+                }
+            )
+
+        if self.team_id:
+            if worker.worker_service_id != self.team.service_id:
+                raise ValidationError(
+                    {
+                        "worker": (
+                            "يجب أن تكون خدمة العامل "
+                            "مطابقة لخدمة الفريق."
+                        )
+                    }
+                )
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return (
+            f"{self.worker} — "
+            f"{self.team.name} — "
+            f"{self.get_role_display()}"
+        )
+
+    class Meta:
+        ordering = [
+            "team__name",
+            "role",
+            "worker__username",
+        ]
+
+        verbose_name = "عضوية فريق صيانة"
+        verbose_name_plural = "عضويات فرق الصيانة"
+
+        constraints = [
+            # يمنع إضافة العامل مرتين إلى الفريق نفسه.
+            models.UniqueConstraint(
+                fields=["team", "worker"],
+                name="maintenance_unique_team_member",
+            ),
+
+            # يسمح بقائد واحد كحد أقصى لكل فريق.
+            models.UniqueConstraint(
+                fields=["team"],
+                condition=models.Q(role="leader"),
+                name="maintenance_one_team_leader",
+            ),
+        ]
+
+
 class WorkOrder(models.Model):
     class Status(models.TextChoices):
         ASSIGNED = "assigned", "تم الإسناد"
@@ -31,6 +234,15 @@ class WorkOrder(models.Model):
         on_delete=models.CASCADE,
         related_name="work_order",
         verbose_name="البلاغ",
+    )
+
+    team = models.ForeignKey(
+        MaintenanceTeam,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="work_orders",
+        verbose_name="فريق الصيانة",
     )
 
     assigned_to = models.ForeignKey(
@@ -162,6 +374,33 @@ class WorkOrder(models.Model):
                 }
             )
 
+        if self.team_id and self.complaint_id:
+            if self.team.service_id != self.complaint.service_id:
+                raise ValidationError(
+                    {
+                        "team": (
+                            "يجب أن تكون خدمة الفريق "
+                            "مطابقة لخدمة البلاغ."
+                        )
+                    }
+                )
+                
+                # التحقق عند إنشاء الإسناد أو تغيير الفريق أو المسؤول.
+        binding_changed = (
+            not self.pk
+            or not type(self).objects.filter(
+                pk=self.pk,
+                team_id=self.team_id,
+                assigned_to_id=self.assigned_to_id,
+                complaint_id=self.complaint_id,
+            ).exists()
+        )
+
+        if binding_changed:
+            from .team_operations import validate_new_binding
+
+            validate_new_binding(self)    
+
         if self.status == self.Status.COMPLETED:
             completion_errors = {}
 
@@ -224,7 +463,7 @@ class WorkOrder(models.Model):
             }:
                 complaint_status = "under_review"
             else:
-                # يحافظ أيضًا على سلوك السجلات القديمة المكتملة
+                # يحافظ على سلوك السجلات القديمة المكتملة
                 # التي لا تحتوي على نتيجة صيانة محفوظة.
                 complaint_status = "resolved"
 
@@ -332,10 +571,12 @@ class WorkOrderAssignmentHistory(models.Model):
             "-created_at",
             "-pk",
         ]
+
         verbose_name = "سجل إعادة إسناد"
-        verbose_name_plural = (
-            "سجل إعادة إسناد أوامر العمل"
-        )
-
-
-
+        verbose_name_plural = "سجل إعادة إسناد أوامر العمل"
+        
+        
+        
+        
+        
+from .queue_models import WorkOrderQueueEntry

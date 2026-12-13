@@ -1,0 +1,84 @@
+{% if latest_queue_entry.status == "cancelled" and not queue_entry %}
+    <div class="cd-queue-box cd-queue-box--notice" role="status">
+        <h3>طلب الانتظار السابق ملغي</h3>
+        <p class="cd-note">
+            {{ latest_queue_entry.status_note }}
+        </p>
+    </div>
+{% endif %}
+
+{% if queue_entry %}
+    <div class="cd-queue-box" role="status">
+        <span class="cd-queue-badge">
+            بانتظار توفر فريق
+        </span>
+
+        <h3>البلاغ في قائمة الإسناد التلقائي</h3>
+
+        <p class="cd-note">
+            سيُسند هذا البلاغ إلى أول فريق متاح من خدمة
+            «{{ complaint.service.name_ar }}»، حسب أقدمية الانتظار.
+            وسيصل أمر العمل وإشعاره إلى القائد وأعضاء الفريق تلقائيًا.
+        </p>
+
+        <dl class="cd-queue-details">
+            <div>
+                <dt>الترتيب الحالي في قائمة الخدمة</dt>
+                <dd>{{ queue_position }}</dd>
+            </div>
+
+            <div>
+                <dt>تاريخ طلب الإسناد</dt>
+                <dd>
+                    {{ queue_entry.created_at|date:"Y/m/d — H:i" }}
+                </dd>
+            </div>
+
+            <div>
+                <dt>طلب الإسناد بواسطة</dt>
+                <dd>
+                    {% if queue_entry.requested_by %}
+                        {{ queue_entry.requested_by.get_full_name|default:queue_entry.requested_by.username }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </dd>
+            </div>
+        </dl>
+
+        {% if queue_entry.instructions %}
+            <div class="cd-queue-instructions">
+                <strong>تعليمات التنفيذ المحفوظة</strong>
+                <p>
+                    {{ queue_entry.instructions|linebreaksbr }}
+                </p>
+            </div>
+        {% endif %}
+
+        <p class="cd-note">
+            لتعديل مراجعة البلاغ أو اختيار الفريق يدويًا،
+            ألغِ الانتظار أولًا.
+        </p>
+
+        <form
+            method="post"
+            action="{% url 'municipal_portal:complaint_detail' complaint.reference_number %}"
+        >
+            {% csrf_token %}
+
+            <input
+                type="hidden"
+                name="action"
+                value="cancel_queue"
+            >
+
+            <button
+                type="submit"
+                class="cd-button cd-button--secondary cd-button--compact"
+            >
+                إلغاء الانتظار
+            </button>
+        </form>
+    </div>
+
+{% endif %}

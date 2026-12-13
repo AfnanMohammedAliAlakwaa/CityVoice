@@ -1,15 +1,9 @@
-﻿from django.contrib import messages
-from django.conf import settings
-from django.contrib.auth import (
-    authenticate,
-    login,
-    logout,
-)
+﻿from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout
 from django.core.exceptions import ValidationError
-from django.shortcuts import get_object_or_404, redirect, render
 from django.db import transaction
-from django.db.models import Q
-
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import (
     require_http_methods,
@@ -18,12 +12,18 @@ from django.views.decorators.http import (
 
 from assets.models import MunicipalAsset
 from maintenance.models import WorkOrder
+from maintenance.team_operations import (
+    lock_manageable_order,
+    visible_work_orders,
+)
 
 from .decorators import field_worker_required
-from .forms import (
-    WorkerAvatarForm,
-    WorkOrderCompletionForm,
+from .forms import WorkerAvatarForm, WorkOrderCompletionForm
+from notifications.work_order_services import (
+    notify_work_order_event,
+    worker_notification_queryset,
 )
+from maintenance.queue_services import dispatch_waiting
 
 def redirect_authenticated_user(user):
     if user.role == "field_worker":
@@ -39,29 +39,23 @@ def redirect_authenticated_user(user):
             "municipal_portal:dashboard"
         )
 
-    return redirect(
-        "citizen_portal:home"
-    )
+    return redirect("citizen_portal:home")
 
 
 @require_http_methods(["GET", "POST"])
 def worker_login(request):
     if request.user.is_authenticated:
-        return redirect_authenticated_user(
-            request.user
-        )
+        return redirect_authenticated_user(request.user)
 
     username = ""
 
     if request.method == "POST":
         username = request.POST.get(
-            "username",
-            "",
+            "username", ""
         ).strip()
 
         password = request.POST.get(
-            "password",
-            "",
+            "password", ""
         )
 
         if not username or not password:
@@ -112,39 +106,23 @@ def worker_login(request):
 
 
 def worker_order_queryset(request):
-    return (
-        WorkOrder.objects
-        .filter(assigned_to=request.user)
-        .select_related(
-            "complaint",
-            "complaint__service",
-            "complaint__category",
-            "complaint__asset",
-            "complaint__neighborhood",
-            "assigned_by",
-        )
-    )
+    return visible_work_orders(request.user)
 
 
-@field_worker_required
 def build_dashboard_context(request, tasks_page=False):
     selected_status = request.GET.get(
-        "status",
-        "all",
+        "status", "all"
     ).strip()
 
-    allowed_filters = {
+    if selected_status not in {
         "all",
         "new",
         "active",
         "completed",
-    }
-
-    if selected_status not in allowed_filters:
+    }:
         selected_status = "all"
 
     worker_orders = worker_order_queryset(request)
-    today = timezone.localdate()
 
     new_count = worker_orders.filter(
         status=WorkOrder.Status.ASSIGNED,
@@ -159,7 +137,7 @@ def build_dashboard_context(request, tasks_page=False):
 
     completed_today_count = worker_orders.filter(
         status=WorkOrder.Status.COMPLETED,
-        completed_at__date=today,
+        completed_at__date=timezone.localdate(),
     ).count()
 
     visible_orders = worker_orders
@@ -182,33 +160,38 @@ def build_dashboard_context(request, tasks_page=False):
             status=WorkOrder.Status.COMPLETED,
         )
 
-    else:
-        if tasks_page:
-            # في صفحة المهام يظهر الكل، بما فيه المهام المكتملة
-            visible_orders = visible_orders.filter(
-                status__in=[
-                    WorkOrder.Status.ASSIGNED,
-                    WorkOrder.Status.ACCEPTED,
-                    WorkOrder.Status.IN_PROGRESS,
-                    WorkOrder.Status.COMPLETED,
-                ],
-            )
-        else:
-            # في الرئيسية تظهر المهام الحالية فقط
-            visible_orders = visible_orders.filter(
-                Q(status=WorkOrder.Status.ASSIGNED)
-                | Q(status=WorkOrder.Status.ACCEPTED)
-                | Q(status=WorkOrder.Status.IN_PROGRESS)
-            )
+    elif tasks_page:
+        visible_orders = visible_orders.filter(
+            status__in=[
+                WorkOrder.Status.ASSIGNED,
+                WorkOrder.Status.ACCEPTED,
+                WorkOrder.Status.IN_PROGRESS,
+                WorkOrder.Status.COMPLETED,
+            ],
+        )
 
-    visible_orders = visible_orders.order_by(
-        "-created_at",
-    )
+    else:
+        visible_orders = visible_orders.filter(
+            status__in=[
+                WorkOrder.Status.ASSIGNED,
+                WorkOrder.Status.ACCEPTED,
+                WorkOrder.Status.IN_PROGRESS,
+            ],
+        )
 
     return {
-        "work_orders": visible_orders,
+        "work_orders": visible_orders.order_by(
+            "-created_at", "-pk"
+        ),
         "selected_status": selected_status,
         "new_count": new_count,
+        "unread_notifications_count": (
+            worker_notification_queryset(
+                request.user,
+            )
+            .filter(is_read=False)
+            .count()
+        ),
         "active_count": active_count,
         "completed_today_count": completed_today_count,
         "tasks_page": tasks_page,
@@ -225,32 +208,32 @@ def dashboard(request):
             tasks_page=False,
         ),
     )
+
+
 @field_worker_required
 def task_list(request):
     selected_status = request.GET.get(
-        "status",
-        "all",
+        "status", "all"
     ).strip()
 
-    allowed_filters = {
+    if selected_status not in {
         "all",
         "new",
         "active",
         "completed",
-    }
-
-    if selected_status not in allowed_filters:
+    }:
         selected_status = "all"
 
-    worker_orders = worker_order_queryset(request)
+    orders = worker_order_queryset(request)
+    visible = orders
 
     if selected_status == "new":
-        visible_orders = worker_orders.filter(
+        visible = orders.filter(
             status=WorkOrder.Status.ASSIGNED,
         )
 
     elif selected_status == "active":
-        visible_orders = worker_orders.filter(
+        visible = orders.filter(
             status__in=[
                 WorkOrder.Status.ACCEPTED,
                 WorkOrder.Status.IN_PROGRESS,
@@ -258,38 +241,34 @@ def task_list(request):
         )
 
     elif selected_status == "completed":
-        visible_orders = worker_orders.filter(
+        visible = orders.filter(
             status=WorkOrder.Status.COMPLETED,
         )
-
-    else:
-        visible_orders = worker_orders
-
-    visible_orders = visible_orders.order_by(
-        "-created_at",
-    )
 
     return render(
         request,
         "field_worker_portal/tasks.html",
         {
-            "work_orders": visible_orders,
+            "work_orders": visible.order_by(
+                "-created_at", "-pk"
+            ),
             "selected_status": selected_status,
-            "total_count": worker_orders.count(),
-            "new_count": worker_orders.filter(
+            "total_count": orders.count(),
+            "new_count": orders.filter(
                 status=WorkOrder.Status.ASSIGNED,
             ).count(),
-            "active_count": worker_orders.filter(
+            "active_count": orders.filter(
                 status__in=[
                     WorkOrder.Status.ACCEPTED,
                     WorkOrder.Status.IN_PROGRESS,
                 ],
             ).count(),
-            "completed_count": worker_orders.filter(
+            "completed_count": orders.filter(
                 status=WorkOrder.Status.COMPLETED,
             ).count(),
         },
     )
+
 
 @field_worker_required
 def tasks(request):
@@ -301,28 +280,54 @@ def tasks(request):
             tasks_page=True,
         ),
     )
+
+
 @field_worker_required
 def notifications(request):
-    notification_orders = (
+    orders = list(
         worker_order_queryset(request)
         .filter(
             status=WorkOrder.Status.ASSIGNED,
         )
-        .order_by("-created_at")
+        .order_by(
+            "-created_at",
+            "-pk",
+        )
     )
 
-    new_notifications_count = (
-        notification_orders.count()
-    )
+    for order in orders:
+        if order.can_manage_order:
+            order.notification_title = (
+                "تم إسناد مهمة جديدة إليك"
+            )
+
+            order.notification_note = (
+                "هذه المهمة بانتظار قبولك "
+                "لبدء متابعة التنفيذ."
+            )
+
+        else:
+            leader_name = (
+                order.assigned_to.get_full_name().strip()
+                or order.assigned_to.username
+            )
+
+            order.notification_title = (
+                "تم إسناد مهمة جديدة لفريقك"
+            )
+
+            order.notification_note = (
+                f"المهمة بانتظار قبول قائد الفريق {leader_name}. "
+                "يمكنك الاطلاع على تفاصيلها، "
+                "ويتولى القائد قبولها وتحديث تنفيذها."
+            )
 
     return render(
         request,
         "field_worker_portal/notifications.html",
         {
-            "notification_orders": notification_orders,
-            "new_notifications_count": (
-                new_notifications_count
-            ),
+            "notification_orders": orders,
+            "new_notifications_count": len(orders),
         },
     )
 
@@ -330,16 +335,16 @@ def build_task_detail_context(
     work_order,
     completion_form=None,
 ):
-    complaint_latitude = None
-    complaint_longitude = None
+    latitude = None
+    longitude = None
 
     if work_order.complaint.location:
-        complaint_latitude = format(
+        latitude = format(
             work_order.complaint.location.y,
             ".8f",
         )
 
-        complaint_longitude = format(
+        longitude = format(
             work_order.complaint.location.x,
             ".8f",
         )
@@ -350,8 +355,15 @@ def build_task_detail_context(
     return {
         "work_order": work_order,
         "completion_form": completion_form,
-        "complaint_latitude": complaint_latitude,
-        "complaint_longitude": complaint_longitude,
+        "can_manage_order": bool(
+            getattr(
+                work_order,
+                "can_manage_order",
+                False,
+            )
+        ),
+        "complaint_latitude": latitude,
+        "complaint_longitude": longitude,
         "maptiler_api_key": getattr(
             settings,
             "MAPTILER_API_KEY",
@@ -362,41 +374,42 @@ def build_task_detail_context(
 
 @field_worker_required
 def task_detail(request, order_id):
-    work_order = get_object_or_404(
-        WorkOrder.objects.select_related(
-            "complaint",
-            "complaint__service",
-            "complaint__category",
-            "complaint__asset",
-            "assigned_by",
-        ),
+    order = get_object_or_404(
+        worker_order_queryset(request),
         pk=order_id,
-        assigned_to=request.user,
     )
 
     return render(
         request,
         "field_worker_portal/task_detail.html",
-        build_task_detail_context(work_order),
+        build_task_detail_context(order),
     )
+
 
 @field_worker_required
 @require_POST
+@transaction.atomic
 def accept_task(request, order_id):
-    work_order = get_object_or_404(
-        WorkOrder,
-        pk=order_id,
-        assigned_to=request.user,
+    order = lock_manageable_order(
+        request.user,
+        order_id,
     )
 
-    if work_order.status != WorkOrder.Status.ASSIGNED:
+    if order.status != WorkOrder.Status.ASSIGNED:
         messages.error(
             request,
             "لا يمكن قبول هذه المهمة في حالتها الحالية.",
         )
     else:
-        work_order.status = WorkOrder.Status.ACCEPTED
-        work_order.save()
+        order.status = WorkOrder.Status.ACCEPTED
+        order.full_clean()
+        order.save()
+
+        notify_work_order_event(
+            order,
+            "accepted",
+            actor=request.user,
+        )
 
         messages.success(
             request,
@@ -405,44 +418,53 @@ def accept_task(request, order_id):
 
     return redirect(
         "field_worker_portal:task_detail",
-        order_id=work_order.pk,
+        order_id=order.pk,
     )
-
 
 @field_worker_required
 @require_POST
+@transaction.atomic
 def start_task(request, order_id):
-    work_order = get_object_or_404(
-        WorkOrder.objects.select_related(
-            "complaint",
-            "complaint__asset",
-        ),
-        pk=order_id,
-        assigned_to=request.user,
+    order = lock_manageable_order(
+        request.user,
+        order_id,
     )
 
-    if work_order.status != WorkOrder.Status.ACCEPTED:
+    if order.status != WorkOrder.Status.ACCEPTED:
         messages.error(
             request,
             "يجب قبول المهمة قبل بدء التنفيذ.",
         )
     else:
-        with transaction.atomic():
-            work_order.status = WorkOrder.Status.IN_PROGRESS
-            work_order.save()
+        order.status = WorkOrder.Status.IN_PROGRESS
+        order.full_clean()
+        order.save()
 
-            asset = work_order.complaint.asset
+        asset_id = order.complaint.asset_id
 
-            if asset is not None:
-                asset.status = (
-                    MunicipalAsset.Status.UNDER_MAINTENANCE
-                )
-                asset.save(
-                    update_fields=[
-                        "status",
-                        "updated_at",
-                    ]
-                )
+        if asset_id is not None:
+            asset = (
+                MunicipalAsset.objects
+                .select_for_update()
+                .get(pk=asset_id)
+            )
+
+            asset.status = (
+                MunicipalAsset.Status.UNDER_MAINTENANCE
+            )
+
+            asset.save(
+                update_fields=[
+                    "status",
+                    "updated_at",
+                ]
+            )
+
+        notify_work_order_event(
+            order,
+            "started",
+            actor=request.user,
+        )
 
         messages.success(
             request,
@@ -451,12 +473,11 @@ def start_task(request, order_id):
 
     return redirect(
         "field_worker_portal:task_detail",
-        order_id=work_order.pk,
+        order_id=order.pk,
     )
-
 @field_worker_required
 def achievements(request):
-    achievement_orders = (
+    orders = (
         worker_order_queryset(request)
         .filter(
             status__in=[
@@ -464,39 +485,29 @@ def achievements(request):
                 WorkOrder.Status.COMPLETED,
             ],
         )
-        .order_by("-updated_at")
-    )
-
-    in_progress_orders = achievement_orders.filter(
-        status=WorkOrder.Status.IN_PROGRESS,
-    )
-
-    completed_orders = achievement_orders.filter(
-        status=WorkOrder.Status.COMPLETED,
+        .order_by("-updated_at", "-pk")
     )
 
     return render(
         request,
         "field_worker_portal/achievements.html",
         {
-            "achievement_orders": achievement_orders,
-            "in_progress_count": in_progress_orders.count(),
-            "completed_count": completed_orders.count(),
+            "achievement_orders": orders,
+            "in_progress_count": orders.filter(
+                status=WorkOrder.Status.IN_PROGRESS,
+            ).count(),
+            "completed_count": orders.filter(
+                status=WorkOrder.Status.COMPLETED,
+            ).count(),
         },
     )
+
+
 @field_worker_required
 def achievement_detail(request, order_id):
-    work_order = get_object_or_404(
-        WorkOrder.objects.select_related(
-            "complaint",
-            "complaint__service",
-            "complaint__category",
-            "complaint__asset",
-            "complaint__neighborhood",
-            "assigned_by",
-        ),
+    order = get_object_or_404(
+        worker_order_queryset(request),
         pk=order_id,
-        assigned_to=request.user,
         status=WorkOrder.Status.COMPLETED,
     )
 
@@ -504,26 +515,35 @@ def achievement_detail(request, order_id):
         request,
         "field_worker_portal/achievement_detail.html",
         {
-            "work_order": work_order,
+            "work_order": order,
         },
-        )
-@field_worker_required
-@require_http_methods(["GET", "POST"])
-def complete_task(request, order_id):
-    work_order = get_object_or_404(
-        WorkOrder.objects.select_related(
-            "complaint",
-            "complaint__service",
-            "complaint__category",
-            "complaint__asset",
-            "complaint__neighborhood",
-            "assigned_by",
-        ),
-        pk=order_id,
-        assigned_to=request.user,
     )
 
-    if work_order.status != WorkOrder.Status.IN_PROGRESS:
+
+def _add_completion_errors(form, error):
+    if hasattr(error, "message_dict"):
+        for name, errors in error.message_dict.items():
+            for message in errors:
+                form.add_error(
+                    name if name in form.fields else None,
+                    message,
+                )
+
+    else:
+        for message in error.messages:
+            form.add_error(None, message)
+
+
+@field_worker_required
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def complete_task(request, order_id):
+    order = lock_manageable_order(
+        request.user,
+        order_id,
+    )
+
+    if order.status != WorkOrder.Status.IN_PROGRESS:
         messages.error(
             request,
             "لا يمكن تسجيل الإنجاز قبل بدء تنفيذ المهمة.",
@@ -531,66 +551,79 @@ def complete_task(request, order_id):
 
         return redirect(
             "field_worker_portal:task_detail",
-            order_id=work_order.pk,
+            order_id=order.pk,
         )
 
     if request.method == "POST":
-        completion_form = WorkOrderCompletionForm(
+        form = WorkOrderCompletionForm(
             request.POST,
             request.FILES,
-            instance=work_order,
+            instance=order,
         )
 
-        if completion_form.is_valid():
-            with transaction.atomic():
-                completed_order = completion_form.save(
-                    commit=False,
-                )
+        if form.is_valid():
+            completed = form.save(commit=False)
 
-                completed_order.status = (
-                    WorkOrder.Status.COMPLETED
-                )
+            completed.status = WorkOrder.Status.COMPLETED
+            completed.completed_at = timezone.now()
 
-                completed_order.completed_at = timezone.now()
-                completed_order.save()
+            try:
+                completed.full_clean()
 
-                asset = completed_order.complaint.asset
+            except ValidationError as error:
+                _add_completion_errors(form, error)
 
-                if asset is not None:
-                    asset.condition = (
-                        completed_order.asset_condition_after
+            else:
+                completed.save()
+
+                asset_id = completed.complaint.asset_id
+
+                if asset_id is not None:
+                    asset = (
+                        MunicipalAsset.objects
+                        .select_for_update()
+                        .get(pk=asset_id)
                     )
-                    asset_update_fields = [
+
+                    asset.condition = (
+                        completed.asset_condition_after
+                    )
+
+                    fields = [
                         "status",
                         "condition",
                         "updated_at",
                     ]
 
                     if (
-                        completed_order.completion_result
+                        completed.completion_result
                         == WorkOrder.CompletionResult.REPAIRED
                     ):
                         asset.status = (
                             MunicipalAsset.Status.OPERATIONAL
                         )
+
                         asset.last_maintenance_date = (
                             timezone.localdate()
                         )
-                        asset_update_fields.append(
+
+                        fields.append(
                             "last_maintenance_date"
                         )
 
                     elif (
-                        completed_order.completion_result
+                        completed.completion_result
                         == WorkOrder.CompletionResult.PARTIALLY_REPAIRED
                     ):
                         asset.status = (
                             MunicipalAsset.Status.NEEDS_MAINTENANCE
                         )
+
                         asset.last_maintenance_date = (
                             timezone.localdate()
                         )
-                        asset_update_fields.append(
+
+                        fields.append(
                             "last_maintenance_date"
                         )
 
@@ -599,52 +632,59 @@ def complete_task(request, order_id):
                             MunicipalAsset.Status.OUT_OF_SERVICE
                         )
 
-                    asset.save(
-                        update_fields=asset_update_fields
+                    asset.save(update_fields=fields)
+
+                notify_work_order_event(
+                    completed,
+                    "completed",
+                    actor=request.user,
+                )
+                dispatch_waiting(
+                    completed.complaint.service_id,
+                    preferred_team_id=completed.team_id,
+                )
+
+                if (
+                    completed.completion_result
+                    == WorkOrder.CompletionResult.REPAIRED
+                ):
+                    message = (
+                        "تم تسجيل إنجاز المهمة "
+                        "وتحديث الأصل بنجاح."
+                    )
+                else:
+                    message = (
+                        "تم تسجيل نتيجة المهمة "
+                        "وإعادة البلاغ للمتابعة."
                     )
 
-            if (
-                completed_order.completion_result
-                == WorkOrder.CompletionResult.REPAIRED
-            ):
-                success_message = (
-                    "تم تسجيل إنجاز المهمة وتحديث الأصل بنجاح."
-                )
-            else:
-                success_message = (
-                    "تم تسجيل نتيجة المهمة وإعادة البلاغ للمتابعة."
-                )
+                messages.success(request, message)
 
-            messages.success(request, success_message)
-
-            return redirect(
-                "field_worker_portal:completion_success",
-                order_id=completed_order.pk,
-            )
+                return redirect(
+                    "field_worker_portal:completion_success",
+                    order_id=completed.pk,
+                )
 
     else:
-        completion_form = WorkOrderCompletionForm(
-            instance=work_order,
+        form = WorkOrderCompletionForm(
+            instance=order,
         )
 
     return render(
         request,
         "field_worker_portal/task_completion.html",
         {
-            "work_order": work_order,
-            "completion_form": completion_form,
+            "work_order": order,
+            "completion_form": form,
+            "can_manage_order": True,
         },
     )
+
 @field_worker_required
 def completion_success(request, order_id):
-    work_order = get_object_or_404(
-        WorkOrder.objects.select_related(
-            "complaint",
-            "complaint__service",
-            "complaint__category",
-        ),
+    order = get_object_or_404(
+        worker_order_queryset(request),
         pk=order_id,
-        assigned_to=request.user,
         status=WorkOrder.Status.COMPLETED,
     )
 
@@ -652,23 +692,25 @@ def completion_success(request, order_id):
         request,
         "field_worker_portal/task_completion_success.html",
         {
-            "work_order": work_order,
+            "work_order": order,
         },
     )
+
+
 @field_worker_required
 @require_http_methods(["GET", "POST"])
 def account(request):
-    worker_orders = worker_order_queryset(request)
+    orders = worker_order_queryset(request)
 
     if request.method == "POST":
-        avatar_form = WorkerAvatarForm(
+        form = WorkerAvatarForm(
             request.POST,
             request.FILES,
             instance=request.user,
         )
 
-        if avatar_form.is_valid():
-            avatar_form.save()
+        if form.is_valid():
+            form.save()
 
             messages.success(
                 request,
@@ -681,35 +723,34 @@ def account(request):
 
         messages.error(
             request,
-            "تعذر تحديث الصورة. تأكد من اختيار صورة صحيحة.",
+            "تعذر تحديث الصورة. "
+            "تأكد من اختيار صورة صحيحة.",
         )
 
     else:
-        avatar_form = WorkerAvatarForm(
+        form = WorkerAvatarForm(
             instance=request.user,
         )
-
-    account_stats = {
-        "assigned": worker_orders.filter(
-            status=WorkOrder.Status.ASSIGNED,
-        ).count(),
-        "active": worker_orders.filter(
-            status__in=[
-                WorkOrder.Status.ACCEPTED,
-                WorkOrder.Status.IN_PROGRESS,
-            ],
-        ).count(),
-        "completed": worker_orders.filter(
-            status=WorkOrder.Status.COMPLETED,
-        ).count(),
-    }
 
     return render(
         request,
         "field_worker_portal/account.html",
         {
-            "account_stats": account_stats,
-            "avatar_form": avatar_form,
+            "account_stats": {
+                "assigned": orders.filter(
+                    status=WorkOrder.Status.ASSIGNED,
+                ).count(),
+                "active": orders.filter(
+                    status__in=[
+                        WorkOrder.Status.ACCEPTED,
+                        WorkOrder.Status.IN_PROGRESS,
+                    ],
+                ).count(),
+                "completed": orders.filter(
+                    status=WorkOrder.Status.COMPLETED,
+                ).count(),
+            },
+            "avatar_form": form,
         },
     )
 
@@ -726,6 +767,3 @@ def worker_logout(request):
     return redirect(
         "field_worker_portal:login"
     )
-
-
-

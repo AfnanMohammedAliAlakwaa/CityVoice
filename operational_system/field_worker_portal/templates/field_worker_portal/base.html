@@ -1,4 +1,5 @@
 {% load static %}
+{% load maintenance_teams %}
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -205,6 +206,7 @@ backdrop-filter: none;
                 {% endfor %}
             </div>
         {% endif %}
+        {% worker_team_identity %}
 
         {% block content %}{% endblock %}
     </main>

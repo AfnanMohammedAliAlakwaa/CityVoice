@@ -20,6 +20,11 @@ def nonnegative_checks(prefix, field_names):
 
 class SourceDimension(models.Model):
     id = models.BigAutoField(primary_key=True)
+    is_current_source_record = models.BooleanField(default=True, db_index=True)
+    data_quality_status = models.CharField(
+        max_length=12, default="unchecked", db_index=True,
+        choices=[("unchecked", "لم يُفحص"), ("clean", "سليم"), ("corrected", "صُحح بأمان"), ("warning", "يحتاج مراجعة")],
+    )
 
     # رقم السجل في النظام التشغيلي.
     source_id = models.PositiveBigIntegerField(unique=True)
@@ -122,6 +127,10 @@ class DimLocation(SourceDimension):
 
     district_name_ar = models.CharField(max_length=100)
     neighborhood_name_ar = models.CharField(max_length=100)
+    boundary_source = models.CharField(
+        max_length=20, default="unknown",
+        choices=[("unknown", "غير محدد"), ("official", "رسمي"), ("generated", "مولد تقريبيًا")],
+    )
 
     def __str__(self):
         return (
@@ -157,9 +166,14 @@ class DimAsset(SourceDimension):
         blank=True,
     )
 
-    current_condition_code = models.CharField(
-        max_length=20,
+    # الحالة الحالية؛ تختلف عن ملاحظات الحالة التاريخية في FactAssetCondition.
+    current_condition = models.ForeignKey(
+        "DimAssetCondition",
+        on_delete=models.PROTECT,
+        db_column="current_condition_code",
+        null=True,
         blank=True,
+        related_name="current_assets",
     )
 
     def __str__(self):
@@ -227,7 +241,7 @@ class DimWorkOrderStatus(models.Model):
 
 class DimFieldWorker(SourceDimension):
     # يمثل assigned_to الموجود في أوامر العمل.
-    worker_label = models.CharField(max_length=150)
+    worker_label = models.CharField(max_length=320)
     is_active = models.BooleanField(default=True)
 
     def __str__(self):
@@ -236,6 +250,74 @@ class DimFieldWorker(SourceDimension):
     class Meta:
         db_table = "dw_dim_field_worker"
         verbose_name = "بُعد العامل الميداني أو قائد الفريق"
+
+
+class DimMaintenanceTeam(SourceDimension):
+    """فريق من المصدر؛ لا نستنتج فريق المهام القديمة من عضوية القائد الحالية."""
+
+    name_ar = models.CharField(max_length=150)
+    source_service_id = models.PositiveBigIntegerField(db_index=True)
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.name_ar
+
+    class Meta:
+        db_table = "dw_dim_maintenance_team"
+        verbose_name = "بُعد فريق الصيانة"
+
+
+class DimCompletionResult(models.Model):
+    class Code(models.TextChoices):
+        REPAIRED = "repaired", "تم الإصلاح بالكامل"
+        PARTIALLY_REPAIRED = "partially_repaired", "تم الإصلاح جزئيًا"
+        NOT_REPAIRED = "not_repaired", "تعذر الإصلاح"
+
+    code = models.CharField(max_length=30, primary_key=True, choices=Code.choices)
+    name_ar = models.CharField(max_length=50)
+    sort_order = models.PositiveSmallIntegerField()
+
+    def __str__(self):
+        return self.name_ar
+
+    class Meta:
+        db_table = "dw_dim_completion_result"
+        ordering = ["sort_order"]
+        verbose_name = "بُعد نتيجة الصيانة"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(code__in=["repaired", "partially_repaired", "not_repaired"]),
+                name="dw_dcr_known_code",
+            ),
+        ]
+
+
+class DimAssetCondition(models.Model):
+    class Code(models.TextChoices):
+        UNKNOWN = "unknown", "غير محددة"
+        GOOD = "good", "جيدة"
+        FAIR = "fair", "مقبولة"
+        POOR = "poor", "سيئة"
+        CRITICAL = "critical", "حرجة"
+
+    code = models.CharField(max_length=20, primary_key=True, choices=Code.choices)
+    name_ar = models.CharField(max_length=30)
+    # ترتيب للعرض فقط؛ ليس درجة هندسية لحساب متوسط الحالة الفنية.
+    sort_order = models.PositiveSmallIntegerField()
+
+    def __str__(self):
+        return self.name_ar
+
+    class Meta:
+        db_table = "dw_dim_asset_condition"
+        ordering = ["sort_order"]
+        verbose_name = "بُعد الحالة الفنية للأصل"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(code__in=["unknown", "good", "fair", "poor", "critical"]),
+                name="dw_dac_known_code",
+            ),
+        ]
 
 
 class ETLRun(models.Model):
@@ -307,6 +389,14 @@ class ETLRun(models.Model):
 
 class WarehouseFact(models.Model):
     id = models.BigAutoField(primary_key=True)
+
+    # True فقط للسجلات الصالحة في آخر لقطة ETL ناجحة.
+    # السجلات المحذوفة/غير الصالحة تُحفظ للأرشيف وتُستبعد من التحليل الجاري.
+    is_current_source_record = models.BooleanField(default=True, db_index=True)
+    data_quality_status = models.CharField(
+        max_length=12, default="unchecked", db_index=True,
+        choices=[("unchecked", "لم يُفحص"), ("clean", "سليم"), ("corrected", "صُحح بأمان"), ("warning", "يحتاج مراجعة")],
+    )
 
     source_id = models.PositiveBigIntegerField(
         unique=True,
@@ -512,6 +602,24 @@ class FactComplaint(WarehouseFact):
         blank=True,
     )
 
+    feedback_comment = models.TextField(blank=True, max_length=1000)
+    # NULL means queue evidence was quarantined; it does not mean no waiting.
+    is_waiting_for_team = models.BooleanField(default=False, null=True, blank=True, db_index=True)
+    queue_metrics_complete = models.BooleanField(default=False)
+    history_metrics_complete = models.BooleanField(default=False)
+    feedback_quality_status = models.CharField(max_length=12, default="unchecked")
+    spatial_quality_status = models.CharField(max_length=12, default="unchecked", db_index=True)
+    active_queue_source_id = models.PositiveBigIntegerField(null=True, blank=True, unique=True)
+    active_queue_entered_at = models.DateTimeField(null=True, blank=True)
+    queue_request_count = models.PositiveIntegerField(default=0, null=True, blank=True)
+    queue_assigned_count = models.PositiveIntegerField(default=0, null=True, blank=True)
+    queue_cancelled_count = models.PositiveIntegerField(default=0, null=True, blank=True)
+    # مجموع مدد الطلبات المنتهية، منفصلة حسب الإسناد أو الإلغاء؛ NULL عند عدم وجودها.
+    queue_assigned_wait_minutes = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    queue_cancelled_wait_minutes = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
+    queue_source_updated_at = models.DateTimeField(null=True, blank=True)
+
+
     def __str__(self):
         return self.reference_number
 
@@ -605,6 +713,8 @@ class FactComplaint(WarehouseFact):
             [
                 "first_resolution_minutes",
                 "first_response_minutes",
+                "queue_assigned_wait_minutes",
+                "queue_cancelled_wait_minutes",
             ],
         )
 
@@ -612,19 +722,9 @@ class FactComplaint(WarehouseFact):
 class FactWorkOrder(WarehouseFact):
     """صف واحد لكل أمر عمل."""
 
-    class CompletionResult(models.TextChoices):
-        REPAIRED = "repaired", "تم الإصلاح بالكامل"
-        PARTIALLY_REPAIRED = (
-            "partially_repaired",
-            "تم الإصلاح جزئيًا",
-        )
-        NOT_REPAIRED = "not_repaired", "تعذر الإصلاح"
-
-    class AssetConditionAfter(models.TextChoices):
-        GOOD = "good", "جيدة"
-        FAIR = "fair", "مقبولة"
-        POOR = "poor", "سيئة"
-        CRITICAL = "critical", "حرجة"
+    # أسماء متوافقة لمن يستخدم قوائم الأكواد في النماذج أو ETL.
+    CompletionResult = DimCompletionResult.Code
+    AssetConditionAfter = DimAssetCondition.Code
 
     source_complaint_id = models.PositiveBigIntegerField(
         unique=True,
@@ -669,6 +769,15 @@ class FactWorkOrder(WarehouseFact):
     worker = models.ForeignKey(
         DimFieldWorker,
         on_delete=models.PROTECT,
+        related_name="work_orders",
+    )
+
+    # الفريق المسؤول في آخر حالة موثقة للأمر. تفاصيل الانتقالات تبقى في المصدر.
+    team = models.ForeignKey(
+        DimMaintenanceTeam,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
         related_name="work_orders",
     )
 
@@ -724,23 +833,28 @@ class FactWorkOrder(WarehouseFact):
         blank=True,
     )
 
-    completion_result = models.CharField(
-        max_length=30,
-        choices=CompletionResult.choices,
+    completion_result = models.ForeignKey(
+        DimCompletionResult,
+        on_delete=models.PROTECT,
+        db_column="completion_result",
+        null=True,
         blank=True,
+        related_name="work_orders",
     )
 
-    asset_condition_after = models.CharField(
-        max_length=20,
-        choices=AssetConditionAfter.choices,
+    asset_condition_after = models.ForeignKey(
+        DimAssetCondition,
+        on_delete=models.PROTECT,
+        db_column="asset_condition_after",
+        null=True,
         blank=True,
+        related_name="work_orders",
     )
 
     has_completion_photo = models.BooleanField(default=False)
 
-    reassignment_count = models.PositiveIntegerField(
-        default=0,
-    )
+    reassignment_metrics_complete = models.BooleanField(default=False)
+    reassignment_count = models.PositiveIntegerField(default=0, null=True, blank=True)
 
     complaint_source_updated_at = models.DateTimeField(
         null=True,
@@ -756,7 +870,12 @@ class FactWorkOrder(WarehouseFact):
         validators=[MinValueValidator(0)],
     )
 
-    # من إنشاء أمر العمل إلى قبوله.
+    last_assignment_at = models.DateTimeField(null=True, blank=True)
+    acceptance_after_last_assignment_minutes = models.DecimalField(
+        max_digits=14, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)],
+    )
+
+    # من إنشاء أمر العمل إلى قبوله، بما يشمل الانتظار عبر إعادة الإسناد.
     acceptance_wait_minutes = models.DecimalField(
         max_digits=14,
         decimal_places=2,
@@ -843,6 +962,7 @@ class FactWorkOrder(WarehouseFact):
             [
                 "assignment_wait_minutes",
                 "acceptance_wait_minutes",
+                "acceptance_after_last_assignment_minutes",
                 "execution_minutes",
                 "work_order_cycle_minutes",
             ],
@@ -883,6 +1003,15 @@ class FactAssetCondition(WarehouseFact):
         related_name="condition_observations",
     )
 
+    # الفريق وقت ملاحظة الحالة، وليس الفريق الحالي للقائد وقت تحميل ETL.
+    team = models.ForeignKey(
+        DimMaintenanceTeam,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="condition_observations",
+    )
+
     observed_date = models.ForeignKey(
         DimDate,
         on_delete=models.PROTECT,
@@ -891,15 +1020,20 @@ class FactAssetCondition(WarehouseFact):
 
     observed_at = models.DateTimeField(db_index=True)
 
-    condition_after = models.CharField(
-        max_length=20,
-        choices=FactWorkOrder.AssetConditionAfter.choices,
+    condition_after = models.ForeignKey(
+        DimAssetCondition,
+        on_delete=models.PROTECT,
+        db_column="condition_after",
+        related_name="condition_observations",
     )
 
-    completion_result = models.CharField(
-        max_length=30,
-        choices=FactWorkOrder.CompletionResult.choices,
+    completion_result = models.ForeignKey(
+        DimCompletionResult,
+        on_delete=models.PROTECT,
+        db_column="completion_result",
+        null=True,
         blank=True,
+        related_name="condition_observations",
     )
 
     class Meta:
@@ -964,3 +1098,22 @@ class ETLRejectedRecord(models.Model):
         db_table = "dw_etl_rejected_record"
         ordering = ["-created_at", "-pk"]
         verbose_name = "سجل لم يُحمّل إلى المستودع"
+
+class ETLDataQualityIssue(models.Model):
+    """Administrative audit only: not a dimension and not a fact table."""
+    id = models.BigAutoField(primary_key=True)
+    run = models.ForeignKey(ETLRun, on_delete=models.CASCADE, related_name="quality_issues")
+    source_entity = models.CharField(max_length=60)
+    source_record_id = models.CharField(max_length=100, blank=True)
+    rule_code = models.CharField(max_length=60, db_index=True)
+    field_name = models.CharField(max_length=80, blank=True)
+    severity = models.CharField(max_length=12, choices=[("info", "تصحيح"), ("warning", "تحذير"), ("error", "خطأ")])
+    action = models.CharField(max_length=40)
+    message = models.TextField()
+    details = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "dw_etl_data_quality_issue"
+        ordering = ["run_id", "id"]
+        verbose_name = "ملاحظة جودة نقل البيانات"

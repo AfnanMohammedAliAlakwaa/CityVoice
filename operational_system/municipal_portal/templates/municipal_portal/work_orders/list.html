@@ -1,4 +1,5 @@
 {% extends "municipal_portal/base.html" %}
+{% load maintenance_teams %}
 {% load i18n %}
 
 {% block title %}أوامر العمل | CityVoice{% endblock %}
@@ -232,8 +233,19 @@
                     </div>
 
                     <dl class="wo-summary">
-                        <div><dt>قائد الفريق</dt><dd>{{ order.assigned_to.get_full_name|default:order.assigned_to.username }}</dd></div>
-                        <div><dt>الأولوية</dt><dd>{{ order.complaint.get_priority_display }}</dd></div>
+<div>
+    <dt>فريق الصيانة</dt>
+    <dd>
+        {{ order.team.name|default:"إسناد فردي سابق" }}
+    </dd>
+</div>
+
+<div>
+    <dt>قائد الفريق</dt>
+    <dd>
+        {{ order.assigned_to.get_full_name|default:order.assigned_to.username }}
+    </dd>
+</div>                        <div><dt>الأولوية</dt><dd>{{ order.complaint.get_priority_display }}</dd></div>
                         <div><dt>آخر تحديث</dt><dd>{{ order.updated_at|date:"Y/m/d — H:i" }}</dd></div>
                         <div class="wo-summary-action"><button type="button" class="wo-button wo-open-dialog" data-dialog-id="work-order-dialog-{{ order.pk }}">عرض التفاصيل</button></div>
                     </dl>
@@ -258,9 +270,12 @@
                                     </span>
                                 </div>
                                 {% if order.status == "assigned" %}
-    <details class="wo-reassign">
-        <summary>إعادة إسناد أمر العمل</summary>
+    {% eligible_maintenance_teams order as available_teams %}
 
+<details class="wo-reassign">
+    <summary>إعادة إسناد أمر العمل</summary>
+
+    {% if available_teams %}
         <form
             method="post"
             action="{% url 'municipal_portal:work_order_reassign' order.pk %}"
@@ -275,25 +290,23 @@
             >
 
             <div class="wo-field">
-                <label for="new-worker-{{ order.pk }}">
-                    قائد الفريق الجديد
+                <label for="new-team-{{ order.pk }}">
+                    فريق الصيانة الجديد
                 </label>
 
                 <select
-                    id="new-worker-{{ order.pk }}"
-                    name="assigned_to"
+                    id="new-team-{{ order.pk }}"
+                    name="team"
                     required
                 >
                     <option value="">
-                        اختر قائد الفريق
+                        اختر فريق الصيانة
                     </option>
 
-                    {% for worker in workers %}
-                        {% if worker.pk != order.assigned_to_id %}
-                            <option value="{{ worker.pk }}">
-                                {{ worker.get_full_name|default:worker.username }}
-                            </option>
-                        {% endif %}
+                    {% for team in available_teams %}
+                        <option value="{{ team.pk }}">
+                            {{ team.name }}
+                        </option>
                     {% endfor %}
                 </select>
             </div>
@@ -307,27 +320,47 @@
                     id="reassignment-reason-{{ order.pk }}"
                     name="reason"
                     required
+                    minlength="5"
                     maxlength="1000"
-                    placeholder="مثال: لم يقبل قائد الفريق المهمة خلال الوقت المحدد."
+                    placeholder="اكتب سبب تحويل الأمر إلى فريق آخر."
                 ></textarea>
             </div>
 
             <p class="wo-reassign-warning">
-                يمكن إعادة الإسناد قبل قبول قائد الفريق للمهمة فقط،
-                وسيُحفظ القائد السابق والسبب والتاريخ في السجل.
+                يمكن إعادة الإسناد قبل قبول المهمة فقط.
+                يُحدد قائد الفريق الجديد تلقائيًا،
+                ويُحفظ تغيير الفريق والقائد والسبب في السجل.
             </p>
 
             <button type="submit" class="wo-button">
                 تأكيد إعادة الإسناد
             </button>
         </form>
-    </details>
+    {% else %}
+        <p>
+            لا يوجد فريق آخر متاح لهذه الخدمة
+            وله قائد نشط.
+        </p>
+    {% endif %}
+</details>
 {% endif %}
                             </div>
 
                             <dl class="wo-dialog-info">
-                                <div><dt>قائد الفريق</dt><dd>{{ order.assigned_to.get_full_name|default:order.assigned_to.username }}</dd></div>
-                                <div><dt>أُسند بواسطة</dt><dd>{% if order.assigned_by %}{{ order.assigned_by.get_full_name|default:order.assigned_by.username }}{% else %}غير متاح{% endif %}</dd></div>
+                                
+<div>
+    <dt>فريق الصيانة</dt>
+    <dd>
+        {{ order.team.name|default:"إسناد فردي سابق" }}
+    </dd>
+</div>
+
+<div>
+    <dt>قائد الفريق</dt>
+    <dd>
+        {{ order.assigned_to.get_full_name|default:order.assigned_to.username }}
+    </dd>
+</div>                                <div><dt>أُسند بواسطة</dt><dd>{% if order.assigned_by %}{{ order.assigned_by.get_full_name|default:order.assigned_by.username }}{% else %}غير متاح{% endif %}</dd></div>
                                 <div><dt>أولوية البلاغ</dt><dd>{{ order.complaint.get_priority_display }}</dd></div>
                                 <div><dt>تاريخ الإنشاء</dt><dd>{{ order.created_at|date:"Y/m/d — H:i" }}</dd></div>
                                 <div><dt>آخر تحديث</dt><dd>{{ order.updated_at|date:"Y/m/d — H:i" }}</dd></div>
