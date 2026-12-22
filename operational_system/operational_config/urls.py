@@ -6,6 +6,7 @@ from django.contrib.auth.views import LogoutView
 
 
 urlpatterns = [
+    path("worker/chat/", include("worker_chat.urls")),
     path(
         "admin/logout/",
         admin.site.admin_view(

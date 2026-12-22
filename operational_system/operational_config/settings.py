@@ -58,6 +58,7 @@ INSTALLED_APPS = [
 
     "citizen_portal",
     "field_worker_portal",
+    "worker_chat.apps.WorkerChatConfig",
     "municipal_portal",
 ]
 

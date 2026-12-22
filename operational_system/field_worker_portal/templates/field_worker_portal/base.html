@@ -189,6 +189,10 @@ backdrop-filter: none;
     }
 }
 
+        /* CityVoice chat navigation */
+        :has(> a.cv-chat-link) { grid-template-columns: repeat(5,minmax(0,1fr)) !important; }
+        :has(> a.cv-chat-link) > a { flex: 1 1 0; min-width: 0; width: auto; }
+        @media(max-width:420px){ a.cv-chat-link { font-size: 10px; } }
         {% block extra_css %}{% endblock %}
     </style>
     {% block extra_head %}{% endblock %}
@@ -258,6 +262,10 @@ backdrop-filter: none;
     <span>المهام</span>
 </a>
 
+    <a class="fw-nav-item cv-chat-link{% if request.resolver_match.namespace == 'worker_chat' %} active{% endif %}" href="{% url 'worker_chat:index' %}">
+        <span class="fw-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8 9 9 0 0 1-3.5-.7L4 20l1.2-4.2A8 8 0 1 1 20 11.5Z"/><path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01" stroke-width="2.5"/></svg></span>
+        <span>المحادثات</span>
+    </a>
     <a
         class="fw-nav-item
         {% if request.resolver_match.url_name == 'achievements' or request.resolver_match.url_name == 'complete_task' %}

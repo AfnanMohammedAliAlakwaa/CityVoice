@@ -1,0 +1,27 @@
+{% extends 'field_worker_portal/base.html' %}
+{% load static %}
+{% block title %}المحادثات | CityVoice{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'worker_chat/chat.css' %}">{% endblock %}
+{% block content %}
+<section id="cv-chat" class="cvc" dir="rtl" data-rooms="{% url 'worker_chat:rooms' %}" data-base="{% url 'worker_chat:index' %}">
+  <header class="cvc-title"><div><h1>المحادثات</h1><p>تواصل مع فريقك وفرق الصيانة الأخرى.</p></div><span class="cvc-unread" id="cvc-total" hidden></span></header>
+  <div class="cvc-workspace">
+    <aside class="cvc-sidebar">
+      <label class="cvc-search">⌕ <input id="cvc-search" type="search" placeholder="ابحث عن فريق أو عضو" aria-label="البحث في المحادثات"></label>
+      <div class="cvc-filters" aria-label="تصفية المحادثات"><button class="selected" type="button" data-filter="all">الكل</button><button type="button" data-filter="groups">المجموعات</button><button type="button" data-filter="direct">الخاص</button></div>
+      <div id="cvc-rooms" class="cvc-rooms" aria-live="polite"><p class="cvc-note">جارٍ تحميل المحادثات…</p></div>
+    </aside>
+    <section class="cvc-thread" aria-label="المحادثة الحالية">
+      <div id="cvc-placeholder" class="cvc-placeholder"><div class="cvc-emptyicon">✉</div><h2>ابدأ المحادثة</h2><p>اختر فردًا من فريقك أو إحدى المجموعات.</p></div>
+      <div id="cvc-active" class="cvc-active" hidden>
+        <header class="cvc-person"><button id="cvc-back" type="button" class="cvc-back" aria-label="الرجوع">←</button><div class="cvc-avatar" id="cvc-avatar"></div><div class="cvc-person-label"><h2 id="cvc-name"></h2><span id="cvc-subtitle"></span></div></header>
+        <div id="cvc-scroll" class="cvc-scroll"><button type="button" id="cvc-older" class="cvc-older" hidden>عرض الرسائل الأقدم</button><div id="cvc-messages"></div><p id="cvc-empty" class="cvc-note" hidden>لا توجد رسائل حتى الآن. أرسل أول رسالة!</p></div>
+        <div id="cvc-preview" class="cvc-preview" hidden><img id="cvc-preview-image" alt="معاينة الصورة"><span id="cvc-filename"></span><button id="cvc-remove" type="button" aria-label="إزالة الصورة">×</button></div>
+        <form id="cvc-form" class="cvc-composer" enctype="multipart/form-data">{% csrf_token %}<label class="cvc-attach" title="إرفاق صورة" aria-label="إرفاق صورة">＋<input id="cvc-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><textarea name="body" id="cvc-body" rows="1" maxlength="2000" placeholder="اكتب رسالتك…" aria-label="نص الرسالة"></textarea><button id="cvc-send" type="submit" aria-label="إرسال الرسالة">➤</button></form>
+        <p id="cvc-status" class="cvc-status" role="status" hidden></p>
+      </div>
+    </section>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'worker_chat/chat.js' %}" defer></script>{% endblock %}
