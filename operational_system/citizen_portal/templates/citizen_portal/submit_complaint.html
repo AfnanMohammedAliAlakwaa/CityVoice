@@ -1637,7 +1637,7 @@ html[data-cv-theme="dark"] .complaint-wizard .cw-select-option:disabled {
                     type="file"
                     id="camera-input"
                     name="camera_photo"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                     capture="environment"
                     hidden
                 >
@@ -2311,7 +2311,7 @@ updateSelectAppearance(category);
     });
 
     if (photoInput) {
-        photoInput.accept = "image/*";
+        photoInput.accept = "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
 
         document.getElementById("gallery-control").hidden = true;
         galleryButton.hidden = false;

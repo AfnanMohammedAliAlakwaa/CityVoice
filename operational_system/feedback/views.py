@@ -1,4 +1,4 @@
-from django.contrib.auth.decorators import login_required
+from citizen_portal.decorators import citizen_required
 from django.shortcuts import get_object_or_404, redirect, render
 
 from complaints.models import Complaint
@@ -7,7 +7,7 @@ from .forms import ComplaintFeedbackForm
 from .models import ComplaintFeedback
 
 
-@login_required
+@citizen_required
 def feedback_list(request):
     eligible_complaints = Complaint.objects.filter(
         citizen=request.user,
@@ -42,7 +42,7 @@ def feedback_list(request):
     )
 
 
-@login_required
+@citizen_required
 def submit_feedback(request, reference_number):
     complaint = get_object_or_404(
         Complaint,
@@ -99,7 +99,7 @@ def submit_feedback(request, reference_number):
     )
 
 
-@login_required
+@citizen_required
 def feedback_success(request, reference_number):
     feedback = get_object_or_404(
         ComplaintFeedback,

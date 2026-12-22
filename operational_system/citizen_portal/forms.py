@@ -1,4 +1,5 @@
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
 from django.contrib.gis.geos import Point
 
 from complaints.models import Complaint
@@ -55,7 +56,7 @@ class CitizenComplaintForm(forms.ModelForm):
             "photo": forms.ClearableFileInput(
     attrs={
         "class": "form-control",
-        "accept": "image/*",
+        "accept": "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp",
     }
 ),
             "address": forms.TextInput(
@@ -81,6 +82,32 @@ class CitizenComplaintForm(forms.ModelForm):
                 )
             except (TypeError, ValueError):
                 pass
+
+
+    def clean_photo(self):
+        photo = self.cleaned_data.get("photo")
+
+        if not photo or not isinstance(photo, UploadedFile):
+            return photo
+
+        image_format = getattr(
+            getattr(photo, "image", None), "format", None
+        )
+
+        allowed = {
+            "JPEG": {"jpg", "jpeg"},
+            "PNG": {"png"},
+            "WEBP": {"webp"},
+        }
+
+        extension = photo.name.rsplit(".", 1)[-1].lower()
+
+        if extension not in allowed.get(image_format, set()):
+            raise forms.ValidationError(
+                "يرجى إرفاق صورة بصيغة JPG أو PNG أو WebP."
+            )
+
+        return photo
 
     def clean(self):
         cleaned_data = super().clean()
