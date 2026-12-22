@@ -1,4 +1,4 @@
-﻿from django.conf import settings
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.core.exceptions import ValidationError
@@ -18,6 +18,7 @@ from maintenance.team_operations import (
 )
 
 from .decorators import field_worker_required
+from accounts.portal_access import redirect_to_user_portal
 from .forms import WorkerAvatarForm, WorkOrderCompletionForm
 from notifications.work_order_services import (
     notify_work_order_event,
@@ -26,20 +27,7 @@ from notifications.work_order_services import (
 from maintenance.queue_services import dispatch_waiting
 
 def redirect_authenticated_user(user):
-    if user.role == "field_worker":
-        return redirect(
-            "field_worker_portal:dashboard"
-        )
-
-    if user.role in {
-        "municipal_employee",
-        "municipal_manager",
-    }:
-        return redirect(
-            "municipal_portal:dashboard"
-        )
-
-    return redirect("citizen_portal:home")
+    return redirect_to_user_portal(user)
 
 
 @require_http_methods(["GET", "POST"])
@@ -83,7 +71,7 @@ def worker_login(request):
                     "هذا الحساب غير نشط. راجع مدير البلدية.",
                 )
 
-            elif user.role != "field_worker":
+            elif user.role != "field_worker" or user.is_superuser:
                 messages.error(
                     request,
                     "هذا الحساب غير مصرح له بدخول بوابة العامل.",

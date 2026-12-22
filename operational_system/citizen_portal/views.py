@@ -4,7 +4,7 @@ from django.contrib.auth import (
     login as auth_login,
     logout as auth_logout,
 )
-from django.contrib.auth.decorators import login_required
+from .decorators import citizen_required, is_citizen_user, redirect_non_citizen
 from django.core import signing
 from django.db import transaction
 from django.http import JsonResponse
@@ -140,6 +140,9 @@ def complete_citizen_login(request, user, next_url):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def citizen_auth(request):
+    if request.user.is_authenticated and not is_citizen_user(request.user):
+        return redirect_non_citizen(request.user)
+
     next_url = get_safe_next_url(request)
 
     if request.user.is_authenticated:
@@ -238,7 +241,7 @@ def citizen_auth(request):
             if login_form.is_valid():
                 user = login_form.get_user()
 
-                if user.role != user.Role.CITIZEN:
+                if not is_citizen_user(user):
                     login_form.add_error(
                         None,
                         "هذا الحساب غير مخصص لتطبيق المواطن.",
@@ -274,7 +277,7 @@ def citizen_auth(request):
 
 
 @never_cache
-@login_required
+@citizen_required
 @require_POST
 def citizen_logout(request):
     username = request.user.get_username()
@@ -302,7 +305,7 @@ def citizen_complaints(user):
     )
 
 
-@login_required
+@citizen_required
 def home(request):
     complaints = citizen_complaints(request.user)
 
@@ -327,7 +330,7 @@ def home(request):
     )
 
 
-@login_required
+@citizen_required
 def complaint_list(request):
     return render(
         request,
@@ -339,7 +342,7 @@ def complaint_list(request):
     )
 
 
-@login_required
+@citizen_required
 def complaint_detail(request, reference_number):
     complaint = get_object_or_404(
         citizen_complaints(request.user),
@@ -356,7 +359,7 @@ def complaint_detail(request, reference_number):
     )
 
 
-@login_required
+@citizen_required
 def account(request):
     User = get_user_model()
 
@@ -432,7 +435,7 @@ def account(request):
     )
 
 
-@login_required
+@citizen_required
 def account_saved(request):
     return render(
         request,
@@ -447,7 +450,7 @@ def account_saved(request):
     )
 
 
-@login_required
+@citizen_required
 def submit_complaint(request):
     if request.method == "POST":
         uploaded_files = request.FILES.copy()
@@ -509,7 +512,7 @@ def submit_complaint(request):
     )
 
 
-@login_required
+@citizen_required
 def complaint_success(request, reference_number):
     complaint = get_object_or_404(
         Complaint,
@@ -524,7 +527,7 @@ def complaint_success(request, reference_number):
     )
 
 
-@login_required
+@citizen_required
 def load_categories(request):
     service_id = request.GET.get("service", "")
 

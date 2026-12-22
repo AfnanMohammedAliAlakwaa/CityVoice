@@ -1374,6 +1374,74 @@
         font-size: 14px;
     }
 }
+
+/* CityVoice dark dropdown fix */
+
+html[data-cv-theme="dark"] .complaint-wizard .cw-select-trigger {
+    background: #171e29 !important;
+    color: #e8edf4 !important;
+    border-color: #4a586c !important;
+    box-shadow: none;
+}
+
+html[data-cv-theme="dark"] .complaint-wizard .cw-select-trigger:hover {
+    background: #253243 !important;
+    border-color: #72b997 !important;
+}
+
+html[data-cv-theme="dark"] .complaint-wizard .cw-select-trigger:focus-visible,
+html[data-cv-theme="dark"] .complaint-wizard .cw-custom-select.is-open .cw-select-trigger {
+    background: #171e29 !important;
+    border-color: #83cfa4 !important;
+    box-shadow: 0 0 0 3px rgba(131, 207, 164, 0.15);
+}
+
+html[data-cv-theme="dark"] .cw-select-trigger::after {
+    border-color: #83cfa4 !important;
+}
+
+html[data-cv-theme="dark"] .complaint-wizard .cw-select-trigger.is-placeholder {
+    color: #b5c1d0 !important;
+}
+
+html[data-cv-theme="dark"] .complaint-wizard .cw-select-trigger:disabled {
+    background: #293240 !important;
+    color: #a3afbf !important;
+    border-color: #4a586c !important;
+}
+
+html[data-cv-theme="dark"] .complaint-wizard .cw-select-menu {
+    background: #222c3a !important;
+    border-color: #4a586c !important;
+    box-shadow: 0 14px 35px rgba(0, 0, 0, 0.35);
+}
+
+html[data-cv-theme="dark"] .complaint-wizard .cw-select-option {
+    background: transparent !important;
+    color: #e8edf4 !important;
+}
+
+html[data-cv-theme="dark"] .complaint-wizard .cw-select-option:hover,
+html[data-cv-theme="dark"] .complaint-wizard .cw-select-option:focus-visible {
+    background: #354457 !important;
+    color: #ffffff !important;
+}
+
+html[data-cv-theme="dark"] .complaint-wizard .cw-select-option.is-selected {
+    background: #234638 !important;
+    color: #a6e4bf !important;
+}
+
+html[data-cv-theme="dark"] .cw-select-option.is-selected::after {
+    color: #a6e4bf !important;
+}
+
+html[data-cv-theme="dark"] .complaint-wizard .cw-select-option.is-placeholder,
+html[data-cv-theme="dark"] .complaint-wizard .cw-select-option:disabled {
+    color: #a3afbf !important;
+}
+
+
 </style>
 {% endblock %}
 

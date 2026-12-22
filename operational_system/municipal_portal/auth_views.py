@@ -5,6 +5,7 @@ from django.contrib.auth import (
     logout,
 )
 from django.shortcuts import redirect, render
+from accounts.portal_access import redirect_to_user_portal
 from django.views.decorators.http import (
     require_http_methods,
     require_POST,
@@ -20,6 +21,7 @@ MUNICIPAL_ROLES = {
 def is_municipal_user(user):
     return (
         user.is_authenticated
+        and user.is_active
         and (
             user.is_superuser
             or user.role in MUNICIPAL_ROLES
@@ -37,7 +39,7 @@ def municipal_login(request):
     # إذا كان هناك مواطن أو عامل مسجل في المتصفح،
     # ننهي جلسته للسماح بالدخول بحساب البلدية.
     if request.user.is_authenticated:
-        logout(request)
+        return redirect_to_user_portal(request.user)
 
     username = ""
 

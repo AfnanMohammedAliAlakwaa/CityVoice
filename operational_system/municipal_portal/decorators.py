@@ -3,6 +3,7 @@ from urllib.parse import urlencode
 
 from django.shortcuts import redirect
 from django.urls import reverse
+from accounts.portal_access import deny_wrong_portal
 
 
 ALLOWED_MUNICIPAL_ROLES = {
@@ -30,15 +31,15 @@ def municipal_required(view_function):
             )
 
         is_allowed = (
-            request.user.is_superuser
-            or request.user.role
-            in ALLOWED_MUNICIPAL_ROLES
+            request.user.is_active
+            and (
+                request.user.is_superuser
+                or request.user.role in ALLOWED_MUNICIPAL_ROLES
+            )
         )
 
         if not is_allowed:
-            return redirect(
-                "municipal_portal:login"
-            )
+            return deny_wrong_portal(request)
 
         return view_function(
             request,

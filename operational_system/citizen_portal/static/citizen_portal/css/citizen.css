@@ -219,7 +219,6 @@ textarea.form-control {
 }
 
 .form-control:focus {
-    background: #ffffff;
     border-color: var(--primary);
     box-shadow: 0 0 0 4px rgba(47, 143, 91, 0.12);
 }

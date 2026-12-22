@@ -1,10 +1,10 @@
-from django.contrib.auth.decorators import login_required
+from .decorators import citizen_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
 
 @require_POST
-@login_required
+@citizen_required
 def save_theme(request):
     theme = request.POST.get("theme")
 

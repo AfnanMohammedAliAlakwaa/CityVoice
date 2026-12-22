@@ -5,7 +5,7 @@ from smtplib import SMTPException
 from django import forms
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.auth.decorators import login_required
+from .decorators import citizen_required
 from django.contrib.auth.hashers import (
     check_password,
     make_password,
@@ -344,7 +344,7 @@ def confirm_code(user_id, code):
         )
 
 
-@login_required
+@citizen_required
 @never_cache
 @require_http_methods(["GET", "POST"])
 def verify_contact(request):
