@@ -19,6 +19,7 @@ def main():
     parser.add_argument("--validate", action="store_true", help="Read-only source quality and transformation validation.")
     parser.add_argument("--report", metavar="FILE.json", help="Write sanitized JSON and HTML quality reports.")
     parser.add_argument("--scope-district-id", type=int, help="Optional explicit district ID; default resolves Ma'in by name.")
+    parser.add_argument("--full-refresh", action="store_true", help="Rebuild the full baseline after a restore or tracking reset.")
     options = parser.parse_args()
     if options.check and options.validate:
         parser.error("Choose --check or --validate.")
@@ -53,6 +54,7 @@ def main():
         print("Operational settings could not be decoded.", file=sys.stderr)
         return 1
     args = [sys.executable, str(destination_manage), "sync_cityvoice_warehouse", "--source-config-stdin"]
+    if options.full_refresh: args.append("--full-refresh")
     if options.check:
         args.append("--check-only")
     if options.validate: args.append("--validate-only")

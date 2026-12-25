@@ -1,0 +1,17 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'dashboards/warehouse/etl_control.css' %}?v=1">
+<section id="cw-etl-control" class="ce-control" aria-label="تحديث بيانات المستودع" data-status-url="{{ etl_control.status_url }}" data-run-id="{{ latest.id|default:0 }}" data-job-id="{{ etl_control.latest.id|default:'' }}">
+{% if etl_control.available %}
+  <div class="ce-row">
+    <div class="ce-copy"><strong>تحديث بيانات المستودع</strong><span id="ce-schedule-label">{% if etl_control.schedule.enabled %}تحديث تلقائي كل {{ etl_control.schedule.interval_minutes }} دقيقة أثناء تشغيل النظام{% else %}التحديث التلقائي متوقف{% endif %}</span></div>
+    <div class="ce-actions">
+      {% if etl_control.can_run %}<form id="ce-run-form" action="{{ etl_control.run_url }}" method="post">{% csrf_token %}<input type="hidden" name="request_id" value="{{ etl_control.request_id }}"><button type="submit" id="ce-run-button" {% if etl_control.active %}disabled{% endif %}>↻ تحديث البيانات الآن</button></form>{% endif %}
+      {% if etl_control.can_schedule %}<details id="ce-options"><summary>إعداد التحديث التلقائي</summary><form id="ce-schedule-form" action="{{ etl_control.schedule_url }}" method="post">{% csrf_token %}<label class="ce-toggle"><input type="checkbox" name="enabled" {% if etl_control.schedule.enabled %}checked{% endif %}> تفعيل التحديث التلقائي</label><label for="ce-interval">فترة التحديث</label><select name="interval_minutes" id="ce-interval">{% for value,label in etl_control.intervals %}<option value="{{ value }}" {% if etl_control.schedule.interval_minutes == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button type="submit">حفظ الإعداد</button><small>التغييرات الجديدة تُفحص تلقائيًا أثناء تشغيل النظام. إيقاف الجدولة لا يلغي عملية بدأت بالفعل.</small></form></details>{% endif %}
+    </div>
+  </div>
+  <p id="ce-message" class="ce-message" role="status" aria-live="polite">{% if etl_control.active %}{{ etl_control.active.message }}{% elif etl_control.latest %}{{ etl_control.latest.message }}{% else %}يمكن تحديث البيانات الآن أو انتظار موعد التحديث التلقائي.{% endif %}</p>
+  <p id="ce-result" class="ce-result"></p><p id="ce-next" class="ce-next"></p>
+  <noscript><p>بعد إرسال الطلب، أعيدي قراءة الصفحة لمتابعة اكتماله. التحديث التلقائي يستمر دون الحاجة لفتح هذه الصفحة.</p></noscript>
+  <script src="{% static 'dashboards/warehouse/etl_control.js' %}?v=1" defer></script>
+{% else %}<p class="ce-message">أدوات التحديث غير مهيأة بعد؛ يلزم إكمال تثبيت تحديث النظام.</p>{% endif %}
+</section>

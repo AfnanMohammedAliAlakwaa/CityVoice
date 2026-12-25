@@ -1,0 +1,74 @@
+/* Municipal-facing summary. All rules are isolated from diagnostic tables. */
+#cv-municipal-data {
+ --md-bg:#fff; --md-soft:#f4f8f5; --md-line:#dce8df; --md-ink:#193d2c; --md-muted:#657e6e; --md-accent:#18794e;
+ --md-good:#1e7047; --md-good-bg:#ebf7ef; --md-warn:#8a6019; --md-warn-bg:#fff6e5;
+ --md-red:#a23949; --md-red-bg:#fceef0; --md-blue:#2d6498; --md-blue-bg:#edf4fc;
+ display:grid; gap:18px; min-width:0; color:var(--md-ink); font-size:14px; line-height:1.6;
+}
+html[data-appearance="dark"] #cv-municipal-data {
+ --md-bg:#14291f; --md-soft:#102219; --md-line:#304b3b; --md-ink:#edf7ef; --md-muted:#acc4b3; --md-accent:#a1dfb5;
+ --md-good:#a6deb8; --md-good-bg:#1e3b29; --md-warn:#efd18e; --md-warn-bg:#382f20;
+ --md-red:#f6b4bf; --md-red-bg:#3e272e; --md-blue:#b5d4f8; --md-blue-bg:#24364b;
+}
+@media(prefers-color-scheme:dark) {
+ html[data-appearance="auto"] #cv-municipal-data, html:not([data-appearance]) #cv-municipal-data {
+  --md-bg:#14291f; --md-soft:#102219; --md-line:#304b3b; --md-ink:#edf7ef; --md-muted:#acc4b3; --md-accent:#a1dfb5;
+  --md-good:#a6deb8; --md-good-bg:#1e3b29; --md-warn:#efd18e; --md-warn-bg:#382f20;
+  --md-red:#f6b4bf; --md-red-bg:#3e272e; --md-blue:#b5d4f8; --md-blue-bg:#24364b;
+ }
+}
+#cv-municipal-data *, #cv-municipal-data *::before, #cv-municipal-data *::after { box-sizing:border-box; }
+#cv-municipal-data h1, #cv-municipal-data h2, #cv-municipal-data p, #cv-municipal-data ul { margin:0; padding:0; }
+#cv-municipal-data a { color:var(--md-accent); text-decoration:none; }
+#cv-municipal-data a:hover { text-decoration:underline; text-underline-offset:4px; }
+#cv-municipal-data :focus-visible { outline:3px solid var(--md-accent); outline-offset:4px; }
+#cv-municipal-data .cmd-header { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+#cv-municipal-data h1 { font-size:26px; line-height:1.4; font-weight:700; }
+#cv-municipal-data .cmd-header p { color:var(--md-muted); font-size:13px; margin-top:4px; }
+#cv-municipal-data .cmd-refresh { border:1px solid var(--md-line); border-radius:11px; padding:9px 14px; font-size:12px; background:var(--md-bg); }
+#cv-municipal-data .cmd-success { --md-tone:var(--md-good); --md-tint:var(--md-good-bg); }
+#cv-municipal-data .cmd-warning { --md-tone:var(--md-warn); --md-tint:var(--md-warn-bg); }
+#cv-municipal-data .cmd-danger { --md-tone:var(--md-red); --md-tint:var(--md-red-bg); }
+#cv-municipal-data .cmd-info { --md-tone:var(--md-blue); --md-tint:var(--md-blue-bg); }
+#cv-municipal-data .cmd-neutral { --md-tone:var(--md-muted); --md-tint:var(--md-soft); }
+#cv-municipal-data .cmd-status { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:22px; align-items:center; padding:17px 20px; background:var(--md-tint); border:1px solid var(--md-line); border-inline-start:4px solid var(--md-tone); border-radius:16px; }
+#cv-municipal-data .cmd-tag { color:var(--md-tone); font-size:11px; font-weight:600; }
+#cv-municipal-data .cmd-status h2 { font-size:18px; line-height:1.5; margin-top:3px; }
+#cv-municipal-data .cmd-status p { color:var(--md-muted); font-size:12px; margin-top:5px; }
+#cv-municipal-data .cmd-last { display:grid; gap:5px; border-inline-start:1px solid var(--md-line); padding-inline-start:24px; }
+#cv-municipal-data .cmd-last span { font-size:12px; color:var(--md-muted); }
+#cv-municipal-data .cmd-last strong { font-size:16px; font-variant-numeric:tabular-nums; }
+#cv-municipal-data .cmd-section-title { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+#cv-municipal-data h2 { font-size:15px; line-height:1.5; font-weight:700; }
+#cv-municipal-data .cmd-section-title > span { font-size:11px; color:var(--md-muted); }
+#cv-municipal-data .cmd-counts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); background:var(--md-bg); border:1px solid var(--md-line); border-radius:16px; padding:16px 0; }
+#cv-municipal-data .cmd-count { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:0 24px; }
+#cv-municipal-data .cmd-count + .cmd-count { border-inline-start:1px solid var(--md-line); }
+#cv-municipal-data .cmd-count > span { font-size:14px; color:var(--md-muted); }
+#cv-municipal-data .cmd-count strong { font-size:29px; line-height:1.2; color:var(--md-accent); font-variant-numeric:tabular-nums; }
+#cv-municipal-data .cmd-bottom { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:stretch; }
+#cv-municipal-data .cmd-panel { min-width:0; border:1px solid var(--md-line); border-radius:16px; background:var(--md-bg); padding:17px 20px; }
+#cv-municipal-data .cmd-review-result { display:flex; align-items:center; gap:9px; margin-top:16px; color:var(--md-tone); }
+#cv-municipal-data .cmd-review-result strong { font-size:15px; }
+#cv-municipal-data .cmd-dot { width:9px; height:9px; border-radius:50%; background:var(--md-tone); flex:none; }
+#cv-municipal-data .cmd-panel p { margin-top:9px; color:var(--md-muted); font-size:12px; line-height:1.8; }
+#cv-municipal-data .cmd-history ul { list-style:none; margin-top:8px; }
+#cv-municipal-data .cmd-history li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--md-line); }
+#cv-municipal-data .cmd-history li:last-child { border-bottom:0; padding-bottom:0; }
+#cv-municipal-data time { font-size:12px; font-variant-numeric:tabular-nums; }
+#cv-municipal-data .cmd-pill { color:var(--md-tone); background:var(--md-tint); border-radius:20px; padding:3px 10px; font-size:11px; white-space:nowrap; }
+#cv-municipal-data .cmd-technical { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; font-size:11px; color:var(--md-muted); }
+#cv-municipal-data .cmd-message, #cv-municipal-data .cmd-notice { padding:12px 16px; border:1px solid var(--md-line); border-radius:12px; background:var(--md-tint,var(--md-soft)); color:var(--md-tone,var(--md-muted)); font-size:12px; }
+#cv-municipal-data .cmd-message p { margin-top:5px; }
+@media(max-width:900px) {
+ #cv-municipal-data .cmd-count { padding:0 16px; flex-direction:column; gap:5px; }
+}
+@media(max-width:640px) {
+ #cv-municipal-data .cmd-bottom { grid-template-columns:1fr; }
+ #cv-municipal-data .cmd-status { grid-template-columns:1fr; gap:13px; }
+ #cv-municipal-data .cmd-last { border-inline-start:0; border-top:1px solid var(--md-line); padding-inline-start:0; padding-top:10px; }
+ #cv-municipal-data .cmd-count { padding:0 8px; }
+ #cv-municipal-data .cmd-count > span { font-size:12px; }
+ #cv-municipal-data .cmd-count strong { font-size:25px; }
+ #cv-municipal-data .cmd-technical { justify-content:flex-start; }
+}

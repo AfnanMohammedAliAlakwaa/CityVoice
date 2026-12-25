@@ -1,0 +1,269 @@
+/* CityVoice worker navigation v4: preserve the geometry without delaying page display. */
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating {
+    --cv-dock-surface: #ffffff;
+    --cv-dock-rim: var(--cv-border, #d4e6da);
+    --cv-dock-label: var(--cv-muted, #637d6b);
+    --cv-dock-selected: var(--cv-accent, #287e50);
+    --cv-dock-disc: var(--cv-accent-soft, #e8f5ee);
+    box-sizing: border-box !important;
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    transform: none !important;
+    display: grid !important;
+    grid-template-columns: repeat(var(--cv-nav-count, 4), minmax(0, 1fr));
+    align-items: start;
+    gap: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    margin: 0 !important;
+    padding: 0 8px env(safe-area-inset-bottom, 0px) !important;
+    border: 0 !important;
+    border-radius: 24px 24px 0 0 !important;
+    color: var(--cv-dock-label);
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+    overflow: visible !important;
+    isolation: isolate;
+    z-index: 1000;
+}
+
+/* A solid page-colored mat keeps scrolling text out of the curved socket. */
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating::before {
+    content: "" !important;
+    position: absolute;
+    inset: -26px 0 0;
+    z-index: -1;
+    background: var(--cv-background, #f3faf5);
+    pointer-events: auto;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating::after {
+    content: none !important;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating .cv-nav-skin {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible;
+    fill: none;
+    stroke: none;
+    pointer-events: none;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating .cv-nav-skin-fill {
+    fill: var(--cv-dock-surface);
+    stroke: var(--cv-dock-rim);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating a {
+    position: relative;
+    z-index: 2;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0 !important;
+    box-sizing: border-box !important;
+    min-width: 0;
+    min-height: 0 !important;
+    height: 72px !important;
+    padding: 6px 0 4px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 24px !important;
+    color: var(--cv-dock-label) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+    font-size: 12px !important;
+    font-weight: 400;
+    line-height: 18px !important;
+    text-align: center;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating a[aria-current="page"] {
+    color: var(--cv-dock-selected) !important;
+    background: transparent !important;
+    font-weight: 700;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating .cv-nav-icon-shell {
+    display: grid !important;
+    place-items: center;
+    box-sizing: border-box !important;
+    flex: 0 0 44px;
+    width: 44px !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50%;
+    color: var(--cv-dock-label) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transform: translateY(0) !important;
+    transition: color 180ms ease, transform 460ms cubic-bezier(.4, 0, .6, 1);
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating .cv-nav-icon-shell svg {
+    display: block;
+    width: 23px !important;
+    height: 23px !important;
+    margin: 0 !important;
+    color: inherit !important;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: none !important;
+    transform: none !important;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating .cv-nav-selected .cv-nav-icon-shell {
+    color: var(--cv-dock-selected) !important;
+    transform: translateY(-28px) !important;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating .cv-nav-label {
+    display: block;
+    min-height: 18px;
+    margin: 1px 0 0 !important;
+    padding: 0 !important;
+    opacity: 1 !important;
+    transform: none !important;
+    font-size: 12px !important;
+    line-height: 18px !important;
+    white-space: nowrap;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating .cv-nav-orb {
+    position: absolute;
+    z-index: 1;
+    top: -22px;
+    left: 0;
+    width: 44px;
+    height: 44px;
+    box-sizing: border-box;
+    border: 2px solid var(--cv-accent-border, #d4e6da);
+    border-radius: 50%;
+    background: linear-gradient(145deg, var(--cv-accent, #287e50), var(--cv-accent-hover, #206640));
+    box-shadow: 0 3px 8px rgba(24, 60, 40, .13) !important;
+    filter: none !important;
+    transform: translateX(var(--cv-nav-x, 0px));
+    visibility: hidden;
+    pointer-events: none;
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+    display: grid;
+    place-items: center;
+    color: #ffffff;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating .cv-nav-orb svg {
+    display: block;
+    width: 23px !important;
+    height: 23px !important;
+    margin: 0 !important;
+    fill: none;
+    stroke: currentColor;
+    color: #ffffff !important;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: none !important;
+}
+
+/* The visible active icon belongs to the moving bead, not the fixed link. */
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating .cv-nav-selected .cv-nav-icon-shell svg {
+    opacity: 0 !important;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating.cv-nav--ready .cv-nav-orb {
+    visibility: visible;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating a:focus-visible {
+    outline: 2px solid var(--cv-dock-selected);
+    outline-offset: -3px;
+    border-radius: 10px !important;
+}
+
+@media (hover: hover) {
+    body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating a:hover .cv-nav-icon-shell {
+        color: var(--cv-dock-selected) !important;
+    }
+}
+
+html[data-cv-theme="dark"] body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating {
+    --cv-dock-surface: #222c3a;
+    --cv-dock-rim: #465365;
+    --cv-dock-label: #b5c1d0;
+    --cv-dock-selected: var(--cv-bright, #8dd9ad);
+    --cv-dock-disc: var(--cv-dark-soft, #30463e);
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+html[data-cv-theme="dark"] body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating::before {
+    background: #171e29;
+}
+
+/* Keep the last field and action buttons reachable above the solid bar. */
+body.fw-has-floating-nav .fw-main {
+    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating .cv-nav-icon-shell,
+    body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating .cv-nav-orb {
+        transition: none !important;
+    }
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating:not(.cv-nav--moving) .cv-nav-selected .cv-nav-icon-shell {
+    color: #ffffff !important;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating a:active .cv-nav-icon-shell {
+    transform: translateY(-1px) scale(.94) !important;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating a.cv-nav-selected:active .cv-nav-icon-shell {
+    transform: translateY(-26px) scale(.94) !important;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating.cv-nav--moving .cv-nav-orb {
+    background: linear-gradient(145deg, var(--cv-accent, #287e50), var(--cv-accent-hover, #206640));
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating.cv-nav--leaving a[aria-current="page"] {
+    color: var(--cv-dock-label) !important;
+    font-weight: 400;
+}
+
+body.fw-has-floating-nav .fw-bottom-nav.cv-nav--floating.cv-nav--leaving a.cv-nav-selected {
+    color: var(--cv-dock-selected) !important;
+    font-weight: 700;
+}
+
+
+
+body.fw-has-floating-nav .fw-shell { padding-bottom: 0 !important; }

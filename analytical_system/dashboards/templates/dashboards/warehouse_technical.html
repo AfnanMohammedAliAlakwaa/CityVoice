@@ -1,0 +1,132 @@
+{% extends "dashboards/base_analytics.html" %}
+{% load static %}
+{% block title %}التقرير الفني للمستودع{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'dashboards/warehouse/monitor.css' %}?v=20261223-3">
+<div class="wh">
+  <header class="wh-hero">
+    <div><p class="wh-eyebrow">مستودع البيانات · CityVoice</p><h1>التقرير الفني للمستودع</h1><p>تفاصيل التشغيل والجداول والجودة للمراجعة الفنية.</p></div>
+    <div class="wh-actions"><a class="wh-button wh-button-soft" href="?">العودة إلى الملخص</a><a class="wh-button" href="{{ refresh_url }}">تحديث العرض <span aria-hidden="true">↻</span></a></div>
+  </header>
+  {% if data_error %}
+    <section class="wh-card"><h2>تعذّرت قراءة سجل المستودع</h2><p class="wh-notice wh-danger">راجعي اتصال قاعدة البيانات وترحيلات المستودع، ثم أعيدي تحديث العرض. لا تُعرض أصفار بدل البيانات غير المتاحة.</p></section>
+  {% else %}
+    <nav class="wh-tabs" aria-label="أقسام مراقبة المستودع">
+      {% for item in monitor_tabs %}<a href="{{ item.url }}" {% if item.active %}aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}
+    </nav>
+    <div id="wh-panel" class="wh-panel" data-wh-tab="{{ active_tab }}">
+    {% if publication_changed %}<p class="wh-notice wh-warning">نُشرت لقطة جديدة أثناء قراءة هذه الصفحة. حدّثي العرض للحصول على ملخص موحّد للتحديث الأخير.</p>{% endif %}
+    {% if latest.status == 'failed' %}<p class="wh-notice wh-danger">فشلت آخر محاولة مسجّلة. تبقى بيانات آخر نشر ناجح هي المعتمدة للتحليل.</p>{% elif latest.status == 'running' %}<p class="wh-notice wh-info">توجد محاولة مسجّلة قيد التنفيذ. تُعرض نتائجها بعد اكتمال النشر.</p>{% endif %}
+    {% if active_tab == 'overview' %}
+    <div class="wh-health-grid">
+      <section class="wh-card wh-health">
+        <div class="wh-small-heading">حداثة لقطة البيانات</div>
+        {% if freshness == 'recent' %}<strong class="wh-health-title">لقطة حديثة</strong><span class="wh-badge wh-success">ضمن {{ freshness_hours }} ساعة</span>
+        {% elif freshness == 'old' %}<strong class="wh-health-title">اللقطة تحتاج تحديثًا</strong><span class="wh-badge wh-warning">تجاوزت {{ freshness_hours }} ساعة</span>
+        {% elif freshness == 'future' %}<strong class="wh-health-title">راجعي توقيت اللقطة</strong><span class="wh-badge wh-warning">تاريخ يتجاوز الوقت الحالي</span>
+        {% else %}<strong class="wh-health-title">لم يُوثّق نشر ناجح</strong><span class="wh-badge wh-neutral">لا توجد لقطة معتمدة مسجّلة</span>{% endif %}
+        <p class="wh-help">يقيس التنبيه عمر آخر لقطة ناجحة، ولا يقارن النظام التشغيلي مباشرةً.</p>
+      </section>
+      <section class="wh-card wh-health"><div class="wh-small-heading">آخر نشر ناجح</div>
+        <strong class="wh-health-title"><bdi>{% if last_success %}{{ last_success.finished_at|default:last_success.started_at|date:"Y/m/d H:i" }}{% else %}غير متاح{% endif %}</bdi></strong>
+        <p>البيانات حتى <bdi>{{ last_success.source_cutoff_at|date:"Y/m/d H:i"|default:"—" }}</bdi></p>
+        <p class="wh-help">هذا هو حدّ لقطة المصدر التي يعتمد عليها المستودع.</p>
+      </section>
+      <section class="wh-card wh-health"><div class="wh-small-heading">آخر محاولة مسجّلة</div>
+        {% if latest %}<strong class="wh-health-title">تشغيل <bdi>#{{ latest.id }}</bdi></strong><span class="wh-badge wh-{{ latest.tone }}">{{ latest.label }}</span><p class="wh-help">المدة: {{ latest.duration }}</p>
+        {% else %}<strong class="wh-health-title">لا يوجد سجل بعد</strong><p class="wh-help">ستظهر المحاولات بعد تشغيل مسار تحديث البيانات.</p>{% endif %}
+      </section>
+    </div>
+
+    {% if inventory_error %}<p class="wh-notice wh-warning">تعذّرت قراءة أعداد الجداول. تحققي من اتصال قاعدة البيانات واكتمال ترحيلات المستودع.</p>{% else %}
+      <div class="wh-metrics">
+        {% for card in cards %}<article class="wh-card wh-metric"><span>{{ card.label }}</span><strong>{{ card.value }}</strong><small>{{ card.archived }} سجل مؤرشف</small></article>{% endfor %}
+      </div>
+    {% endif %}
+    {% if not selected %}<p class="wh-notice wh-neutral">لا توجد عمليات تحديث مسجّلة. أعداد الجداول تُقرأ من المستودع مباشرةً.</p>{% endif %}
+    <div class="wh-overview-links">
+      <a class="wh-card" href="{{ inventory_tab_url }}"><strong>بيانات المستودع <span aria-hidden="true">←</span></strong><span>الأعداد والأرشيف وتفاصيل {{ table_count|default_if_none:"—" }} جدولًا</span></a>
+      <a class="wh-card" href="{{ history_tab_url }}"><strong>سجل التحديثات <span aria-hidden="true">←</span></strong><span>نتائج التشغيل والتقارير والتفاصيل الفنية</span></a>
+      <a class="wh-card" href="{{ quality_tab_url }}"><strong>جودة البيانات <span aria-hidden="true">←</span></strong><span>التصحيحات والتحذيرات والسجلات المستبعدة</span></a>
+    </div>
+    {% elif active_tab == 'inventory' %}
+    <section id="inventory" aria-labelledby="wh-inventory-heading">
+      <div class="wh-section-heading"><div><p class="wh-eyebrow">الوضع الحالي للمستودع</p><h2 id="wh-inventory-heading">البيانات المتاحة للتحليل</h2></div><span class="wh-subtle">{% if table_count %}{{ table_count }} جدولًا{% endif %}</span></div>
+      {% if inventory_error %}<p class="wh-notice wh-warning">تعذّرت قراءة أعداد الجداول. تحققي من اتصال قاعدة البيانات واكتمال ترحيلات المستودع.</p>{% else %}
+      <div class="wh-card wh-period"><span>تواريخ تقديم البلاغات الحالية</span><strong>{% if period_start %}<bdi>{{ period_start|date:"Y/m/d" }}</bdi> <span aria-hidden="true">←</span> <bdi>{{ period_end|date:"Y/m/d" }}</bdi>{% else %}لا توجد بلاغات حالية{% endif %}</strong><small>السجلات المؤرشفة محفوظة للتتبّع وتُستبعد من الأعداد الحالية.</small></div>
+      <section class="wh-card wh-disclosure"><h3>جداول الحقائق والأبعاد</h3>
+        <div class="wh-table-wrap wh-scroll-table" tabindex="0" role="region" aria-label="جداول المستودع"><table class="wh-table"><caption class="wh-sr-only">أعداد الجداول الحالية والمؤرشفة والإجمالية</caption><thead><tr><th scope="col">الجدول</th><th scope="col">النوع</th><th scope="col">حالي</th><th scope="col">مؤرشف</th><th scope="col">الإجمالي</th><th scope="col">آخر تحديث للسجلات الحالية</th></tr></thead>
+        <tbody>{% for item in inventory_rows %}<tr><th scope="row">{{ item.label }}<small><bdi>{{ item.table }}</bdi></small></th><td>{{ item.kind }}</td><td>{% if item.tracked %}{{ item.current }}{% else %}—{% endif %}</td><td>{{ item.archived|default_if_none:"—" }}</td><td>{{ item.total }}</td><td><bdi>{{ item.updated_at|date:"Y/m/d H:i"|default:"—" }}</bdi></td></tr>{% endfor %}</tbody></table></div>
+        <p class="wh-help">لا ينطبق أرشيف المصدر على جداول التقويم والتصنيفات المرجعية. وقت تحديث السجل لا يغني عن وقت نجاح النشر الموضح أعلاه.</p>
+      </section>
+      {% endif %}
+    </section>
+
+    {% elif active_tab == 'history' %}
+    <section class="wh-card" id="history" aria-labelledby="wh-history-heading"><div class="wh-section-heading"><div><p class="wh-eyebrow">متابعة عمليات التحديث</p><h2 id="wh-history-heading">سجل التشغيل</h2></div><span class="wh-subtle">{{ history.total }} محاولة مطابقة</span></div>
+      <form method="get" class="wh-filters" action="#history"><input type="hidden" name="view" value="technical"><input type="hidden" name="tab" value="history">
+        {% if selected %}<input type="hidden" name="run" value="{{ selected.id }}">{% endif %}
+        <input type="hidden" name="severity" value="{{ monitor_form.severity.value|default_if_none:'' }}">
+        <input type="hidden" name="entity" value="{{ monitor_form.entity.value|default_if_none:'' }}">
+        <input type="hidden" name="rule" value="{{ monitor_form.rule.value|default_if_none:'' }}">
+        <label>{{ monitor_form.status.label }}{{ monitor_form.status }}{{ monitor_form.status.errors }}</label><label>{{ monitor_form.from_date.label }}{{ monitor_form.from_date }}{{ monitor_form.from_date.errors }}</label><label>{{ monitor_form.to_date.label }}{{ monitor_form.to_date }}{{ monitor_form.to_date.errors }}</label><button class="wh-button" type="submit">تصفية السجل</button><a href="{{ clear_url }}" class="wh-link">مسح التصفية</a>
+      </form>{{ monitor_form.non_field_errors }}{{ monitor_form.run.errors }}
+      {% if history.rows %}<div class="wh-table-wrap wh-scroll-table" tabindex="0" role="region" aria-label="سجل تشغيل المستودع"><table class="wh-table"><thead><tr><th scope="col">التشغيل / وقت البداية</th><th scope="col">النتيجة</th><th scope="col">مقروءة</th><th scope="col">محمّلة أو محدّثة</th><th scope="col">مستبعدة</th><th scope="col">المدة</th><th scope="col">التفاصيل</th></tr></thead><tbody>{% for item in history.rows %}<tr {% if item.id == selected.id %}class="wh-selected-row"{% endif %}><th scope="row"><bdi>#{{ item.id }}</bdi><small><bdi>{{ item.started_at|date:"Y/m/d H:i:s" }}</bdi></small></th><td><span class="wh-badge wh-{{ item.tone }}">{{ item.label }}</span></td><td>{{ item.extracted }}</td><td>{{ item.loaded }}</td><td>{{ item.rejected }}</td><td>{{ item.duration }}</td><td><a class="wh-link" href="{{ item.url }}">عرض التشغيل</a></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="wh-empty">لا توجد عمليات تشغيل مطابقة.</p>{% endif %}
+      {% include "dashboards/_warehouse_pager.html" with pager=history pager_label="صفحات سجل التشغيل" only %}
+    </section>
+    {% if selected %}
+      <details class="wh-card wh-disclosure wh-run-disclosure" {% if inspect_run %}open{% endif %}><summary>تفاصيل التشغيل المختار #{{ selected.id }} · {{ selected.label }}</summary>
+      <div class="wh-report-actions"><span>التقارير تخص التشغيل المختار <bdi>#{{ selected.id }}</bdi></span><div class="wh-actions"><a class="wh-button wh-button-soft" href="{{ json_export }}">تنزيل ملخص JSON</a><a class="wh-button" href="{{ print_export }}" target="_blank" rel="noopener">عرض تقرير للطباعة</a></div></div>
+      {% include "dashboards/_warehouse_run_details.html" %}
+      </details>
+    {% else %}<section class="wh-card"><h2>لا توجد عمليات تحديث مسجّلة</h2><p class="wh-help">أعداد الجداول تُقرأ من المستودع مباشرةً. ستتوفر تفاصيل النشر والجودة بعد تسجيل تشغيل لمسار التحديث.</p></section>{% endif %}
+
+    {% elif active_tab == 'quality' %}
+    <section id="quality" class="wh-card" aria-labelledby="wh-quality-heading">
+      <div class="wh-section-heading"><div><p class="wh-eyebrow">مراجعة الجودة</p><h2 id="wh-quality-heading">الملاحظات والتصحيحات</h2></div>{% if selected %}<span class="wh-badge wh-neutral">تشغيل #{{ selected.id }}</span>{% endif %}</div>
+      {% if quality_error %}<p class="wh-notice wh-warning">تعذّرت قراءة سجل الجودة. لا يعني ذلك خلو البيانات من الملاحظات.</p>{% elif selected %}
+      {% if quality_available %}
+        <div class="wh-quality-metrics">{% for item in quality_totals %}<div class="wh-quality-count wh-{{ item.code }}"><span>{{ item.label }}</span><strong>{{ item.count }}</strong></div>{% endfor %}</div>
+        <p class="wh-help">المصدر: {{ quality_source }}. قد يتضمن السجل أكثر من ملاحظة؛ هذه الأعداد ليست أعداد بلاغات.</p>
+      {% else %}<p class="wh-notice wh-neutral">لم يُحفظ تقرير جودة تفصيلي لهذا التشغيل القديم. غياب الملاحظات المسجّلة لا يثبت إجراء جميع الفحوص.</p>{% endif %}
+      {% if quality_mismatch %}<p class="wh-notice wh-warning">يوجد اختلاف بين ملخص الجودة المحفوظ وسجل الملاحظات التفصيلي. الأعداد أعلاه مأخوذة من السجل التفصيلي.</p>{% endif %}
+      {% if top_rules %}<div class="wh-rule-list">{% for item in top_rules %}<div><span>{{ item.label }}</span><strong>{{ item.count }}</strong></div>{% endfor %}</div>{% endif %}
+      <details class="wh-disclosure" {% if open_issues %}open{% endif %}><summary>استعراض الملاحظات التفصيلية والتصفية</summary>
+      <form method="get" class="wh-filters wh-quality-filter" action="#quality">
+        <input type="hidden" name="view" value="technical"><input type="hidden" name="tab" value="quality">
+        <input type="hidden" name="run" value="{{ selected.id }}">
+        <input type="hidden" name="status" value="{{ monitor_form.status.value|default_if_none:'' }}">
+        <input type="hidden" name="from_date" value="{{ monitor_form.from_date.value|default_if_none:'' }}">
+        <input type="hidden" name="to_date" value="{{ monitor_form.to_date.value|default_if_none:'' }}">
+        <label>{{ monitor_form.severity.label }}{{ monitor_form.severity }}{{ monitor_form.severity.errors }}</label>
+        <label>{{ monitor_form.entity.label }}{{ monitor_form.entity }}{{ monitor_form.entity.errors }}</label>
+        <label>{{ monitor_form.rule.label }}{{ monitor_form.rule }}{{ monitor_form.rule.errors }}</label>
+        <button class="wh-button" type="submit">تصفية الملاحظات</button>
+      </form>
+      {% if invalid_filters %}<p class="wh-notice wh-warning">راجعي حقول التصفية. لم تُعرض نتائج بمرشحات غير صالحة.</p>{% endif %}
+      <div class="wh-section-heading wh-compact"><span class="wh-subtle">{{ issues.total|default_if_none:"—" }} ملاحظة مطابقة</span><a class="wh-button wh-button-soft" href="{{ issue_export }}">تنزيل الملاحظات CSV</a></div>
+      {% if issues.rows %}<div class="wh-table-wrap wh-scroll-table" tabindex="0" role="region" aria-label="تفاصيل جودة البيانات"><table class="wh-table"><caption class="wh-sr-only">ملاحظات الجودة المطابقة للمرشحات</caption><thead><tr><th scope="col">نوع السجل / المعرّف</th><th scope="col">الشدة</th><th scope="col">الملاحظة</th><th scope="col">الحقل</th><th scope="col">الإجراء</th></tr></thead><tbody>{% for item in issues.rows %}<tr><th scope="row">{{ item.entity }}<small><bdi>{{ item.source_id|default:"غير مسجّل" }}</bdi></small></th><td><span class="wh-badge wh-{{ item.severity }}">{{ item.severity_label }}</span></td><td>{{ item.explanation }}<small><bdi>{{ item.rule }}</bdi></small></td><td><bdi>{{ item.field|default:"—" }}</bdi></td><td>{{ item.action }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="wh-empty">لا توجد ملاحظات تفصيلية مطابقة للتصفية الحالية.</p>{% endif %}
+      {% include "dashboards/_warehouse_pager.html" with pager=issues pager_label="صفحات ملاحظات الجودة" only %}
+      </details>
+      {% else %}<p class="wh-empty">اختاري تشغيلًا من سجل التحديثات لمراجعة جودته.</p>{% endif %}
+    </section>
+
+    {% if record_quality %}<details class="wh-card wh-disclosure"><summary>حالة جودة البلاغات الحالية</summary><section aria-labelledby="wh-record-quality"><div class="wh-section-heading"><div><p class="wh-eyebrow">جودة البلاغات الحالية</p><h2 id="wh-record-quality">حالة السجلات داخل المستودع الآن</h2></div></div>
+      <div class="wh-quality-bars">{% for item in record_quality %}<div><div class="wh-bar-label"><span>{{ item.label }}</span><strong>{{ item.count }} <small>({{ item.percent }}%)</small></strong></div><div class="wh-bar-track" aria-hidden="true"><span class="wh-bar wh-{{ item.code }}" style="width:{{ item.percent|stringformat:'g' }}%"></span></div></div>{% endfor %}</div>
+      {% if unclassified_quality %}<p class="wh-notice wh-warning">{{ unclassified_quality }} سجلًا بحالة جودة غير مصنّفة.</p>{% endif %}<p class="wh-help">هذه حالة البلاغات الحالية فقط، وقد تختلف عن ملاحظات التشغيل التاريخي المختار أعلاه.</p>
+    </section></details>{% endif %}
+
+    {% if selected %}<details class="wh-card wh-disclosure" {% if open_rejections %}open{% endif %}><summary>السجلات المستبعدة · {{ selected.rejected }}</summary><section id="rejections" aria-labelledby="wh-rejections-heading"><div class="wh-section-heading"><div><p class="wh-eyebrow">السجلات غير المحمّلة</p><h2 id="wh-rejections-heading">أسباب الاستبعاد</h2></div>{% if not quality_error %}<a class="wh-button wh-button-soft" href="{{ rejected_export }}">تنزيل المستبعدة CSV</a>{% endif %}</div>
+      <p class="wh-help">المعرّفات تخص السجلات في المصدر. راجعيها هناك ثم أعيدي مسار التحديث بعد التصحيح. مرشح الشدة يخص ملاحظات الجودة؛ النوع ورمز السبب يطبّقان هنا أيضًا.</p>
+      {% if rejected_count_mismatch %}<p class="wh-notice wh-warning">عدد تفاصيل الاستبعاد المتاح ({{ audit_rejected_count }}) يختلف عن عدّاد التشغيل المحفوظ ({{ selected.rejected }}).</p>{% endif %}
+      {% if quality_error %}<p class="wh-empty">تعذّرت قراءة تفاصيل الاستبعاد.</p>{% elif rejections.rows %}<div class="wh-table-wrap wh-scroll-table" tabindex="0" role="region" aria-label="تفاصيل جودة البيانات"><table class="wh-table"><thead><tr><th scope="col">نوع السجل</th><th scope="col">معرّف المصدر</th><th scope="col">سبب الاستبعاد</th><th scope="col">رمز السبب</th></tr></thead><tbody>{% for item in rejections.rows %}<tr><th scope="row">{{ item.entity }}</th><td><bdi>{{ item.source_id|default:"غير مسجّل" }}</bdi></td><td>{{ item.explanation }}</td><td><bdi>{{ item.rule|default:"غير مصنّف" }}</bdi></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="wh-empty">لا توجد سجلات مستبعدة مطابقة للتصفية الحالية.</p>{% endif %}
+      {% include "dashboards/_warehouse_pager.html" with pager=rejections pager_label="صفحات السجلات المستبعدة" only %}
+    </section></details>{% endif %}
+
+    {% endif %}
+    <footer class="wh-footnote">وقت قراءة الصفحة: <bdi>{{ generated_at|date:"Y/m/d H:i:s" }}</bdi> · تحديث العرض يقرأ البيانات الحالية ولا يشغّل عملية نقل جديدة.</footer>
+    </div>
+  {% endif %}
+</div>
+<script src="{% static 'dashboards/warehouse/monitor.js' %}?v=20261223-3" defer></script>
+{% endblock %}

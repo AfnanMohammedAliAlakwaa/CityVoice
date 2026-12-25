@@ -1,0 +1,24 @@
+#cw7 .ce-control{border:1px solid var(--cw-line);border-radius:16px;padding:13px 16px;background:var(--cw-soft);min-width:0}
+#cw7 .ce-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#cw7 .ce-copy{display:flex;flex-direction:column;gap:3px}
+#cw7 .ce-copy strong{font-size:14px}
+#cw7 .ce-copy>span,#cw7 .ce-next,#cw7 .ce-result{font-size:12px;color:var(--cw-muted)}
+#cw7 .ce-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#cw7 .ce-control button{font:inherit;cursor:pointer;border:1px solid var(--cw-line);border-radius:11px;min-height:39px;padding:8px 14px;background:var(--cw-accent);color:var(--cw-bg);font-weight:700}
+#cw7 .ce-control button:disabled{cursor:wait;opacity:.65}
+#cw7 #ce-options{position:relative;font-size:12px}
+#cw7 #ce-options>summary{cursor:pointer;padding:10px 6px;color:var(--cw-accent);border-radius:8px}
+#cw7 #ce-options>form{position:absolute;inset-inline-end:0;top:100%;z-index:20;display:grid;gap:11px;min-width:270px;padding:17px;border:1px solid var(--cw-line);border-radius:14px;background:var(--cw-bg);box-shadow:0 10px 32px #0002}
+#cw7 #ce-options>form label{font-size:13px}
+#cw7 #ce-options>form small{font-size:11px;color:var(--cw-muted);line-height:1.8;max-width:270px}
+#cw7 .ce-toggle{display:flex;align-items:center;gap:7px}
+#cw7 .ce-toggle input{accent-color:var(--cw-accent);width:17px;height:17px}
+#cw7 #ce-interval{border:1px solid var(--cw-line);border-radius:9px;padding:9px;color:var(--cw-text);background:var(--cw-soft);font:inherit}
+#cw7 .ce-message{margin-top:8px;font-size:13px;color:var(--cw-good);display:flex;align-items:center;gap:8px}
+#cw7 .ce-message.is-error{color:var(--cw-red)}
+#cw7 .ce-message.is-active::before{content:"";display:inline-block;flex:none;width:13px;height:13px;border:2px solid var(--cw-line);border-top-color:var(--cw-accent);border-radius:50%;animation:ce-spin .8s linear infinite}
+#cw7 .ce-result:empty,#cw7 .ce-next:empty{display:none}
+#cw7 .ce-result,#cw7 .ce-next{margin-top:4px}
+@keyframes ce-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#cw7 .ce-message.is-active::before{animation:none}}
+@media(max-width:560px){#cw7 .ce-row{align-items:stretch}#cw7 .ce-actions{width:100%;justify-content:space-between}#cw7 #ce-options>form{min-width:250px;max-width:calc(100vw - 48px)}#cw7 .ce-control{padding:12px}}

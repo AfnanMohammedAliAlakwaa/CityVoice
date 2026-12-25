@@ -196,6 +196,8 @@ backdrop-filter: none;
         {% block extra_css %}{% endblock %}
     </style>
     {% block extra_head %}{% endblock %}
+    <!-- CityVoice worker floating navigation: v4 -->
+    <link rel="stylesheet" href="{% static 'field_worker_portal/css/worker-floating-nav.css' %}?v=20261223-worker-4">
 </head>
 
 <body>
@@ -305,5 +307,7 @@ backdrop-filter: none;
 </div>
 
 {% block extra_js %}{% endblock %}
+    <!-- CityVoice worker floating navigation script: v4 -->
+    <script src="{% static 'field_worker_portal/js/worker-floating-nav.js' %}?v=20261223-worker-4"></script>
 </body>
 </html>

@@ -1,0 +1,45 @@
+{% if selected %}
+<section class="wh-card" id="run-details" aria-labelledby="wh-run-title">
+  <div class="wh-section-heading">
+    <div><p class="wh-eyebrow">تفاصيل التشغيل المختار</p><h2 id="wh-run-title">تشغيل <bdi>#{{ selected.id }}</bdi></h2></div>
+    <span class="wh-badge wh-{{ selected.tone }}">{{ selected.label }}</span>
+  </div>
+  {% if selected.status == 'failed' %}<p class="wh-notice wh-danger">{{ selected.failure_hint }} تبقى آخر لقطة ناجحة هي المعتمدة للتحليل.</p>{% endif %}
+  {% if selected.long_running %}<p class="wh-notice wh-warning">لم يُسجّل انتهاء هذا التشغيل منذ أكثر من ساعة. راجعي حالة مسار التحديث؛ لا يمكن الجزم بأنه ما زال يعمل من السجل وحده.</p>{% endif %}
+  <dl class="wh-details">
+    <div><dt>بداية التشغيل</dt><dd><bdi>{{ selected.started_at|date:"Y/m/d H:i:s" }}</bdi></dd></div>
+    <div><dt>نهاية التشغيل</dt><dd><bdi>{{ selected.finished_at|date:"Y/m/d H:i:s"|default:"لم تُسجّل" }}</bdi></dd></div>
+    <div><dt>المدة</dt><dd>{{ selected.duration }}</dd></div>
+    <div><dt>البيانات حتى</dt><dd><bdi>{{ selected.source_cutoff_at|date:"Y/m/d H:i:s" }}</bdi></dd></div>
+    <div><dt>طريقة التحميل</dt><dd>{{ selected.mode }}</dd></div>
+    <div><dt>إصدار فحوص الجودة</dt><dd><bdi>{{ selected.ruleset|default:"غير مسجّل" }}</bdi></dd></div>
+  </dl>
+  <p class="wh-help">المدة محسوبة من بداية التشغيل ونهايته المسجّلتين؛ قد لا تشمل تهيئة الاتصال وقراءة المصدر السابقة لإنشاء هذا السجل.</p>
+  <div class="wh-run-counts">
+    <div><span>سجلات المصدر المقروءة</span><strong>{{ selected.extracted }}</strong></div>
+    <div><span>سجلات حُمّلت أو حُدّثت</span><strong>{{ selected.loaded }}</strong></div>
+    <div><span>سجلات مستبعدة من التحميل</span><strong>{{ selected.rejected }}</strong></div>
+  </div>
+  <p class="wh-help">المحمّلة هي مخرجات التحميل عبر جداول متعددة، وليست عدد بلاغات جديدة. المقروءة قد تشمل سجل الإجراءات والتقييمات والإسناد؛ لذلك لا تمثّل قسمة المحمّلة على المقروءة نسبة قبول البيانات.</p>
+  {% if selected.breakdown_mismatch %}<p class="wh-notice wh-warning">تفصيل الجداول لا يطابق عدّاد التحميل المحفوظ. راجعي هذا التشغيل قبل الاعتماد على مجموعه.</p>{% endif %}
+  <details class="wh-disclosure" {% if report_mode %}open{% endif %}>
+    <summary>توزيع مخرجات هذا التشغيل على الجداول</summary>
+    {% if selected.breakdown %}
+    <div class="wh-table-wrap"><table class="wh-table"><caption class="wh-sr-only">توزيع السجلات المحمّلة في التشغيل المختار</caption>
+      <thead><tr><th scope="col">الجدول</th><th scope="col">حُمّل أو حُدّث</th></tr></thead>
+      <tbody>{% for item in selected.breakdown %}<tr><th scope="row">{{ item.label }} <small><bdi>{{ item.code }}</bdi></small></th><td>{{ item.count }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="wh-empty">لا يوجد تفصيل محفوظ للجداول في هذا التشغيل القديم.</p>{% endif %}
+  </details>
+  <details class="wh-disclosure" {% if report_mode %}open{% endif %}>
+    <summary>مطابقة سجلات المصدر خلال الفحص الأولي</summary>
+    {% if selected.source_rows %}
+    <p class="wh-help">هذه مرحلة فحص المصدر قبل التحميل النهائي. السجل المقبول هنا قد يُرفض لاحقًا عند تطبيق قيود المستودع.</p>
+    <div class="wh-table-wrap"><table class="wh-table"><caption class="wh-sr-only">نتائج الفحص الأولي حسب نوع السجل المصدر</caption>
+      <thead><tr><th scope="col">نوع السجل</th><th scope="col">مقروء</th><th scope="col">مقبول مبدئيًا</th><th scope="col">نسخ متطابقة أزيلت</th><th scope="col">معزول</th></tr></thead>
+      <tbody>{% for item in selected.source_rows %}<tr><th scope="row">{{ item.label }}</th><td>{{ item.extracted|default_if_none:"—" }}</td><td>{{ item.accepted_source_rows|default_if_none:"—" }}</td><td>{{ item.identical_duplicates|default_if_none:"—" }}</td><td>{{ item.quarantined_rows|default_if_none:"—" }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="wh-empty">لم يُحفظ تفصيل فحص المصدر لهذا التشغيل.</p>{% endif %}
+  </details>
+</section>
+{% endif %}

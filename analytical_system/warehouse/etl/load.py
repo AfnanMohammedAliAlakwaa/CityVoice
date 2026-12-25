@@ -22,7 +22,7 @@ def date_defaults(day):
 
 
 class Publisher:
-    def __init__(self, data, cutoff, database="default", scope_district_id=None):
+    def __init__(self, data, cutoff, database="default", scope_district_id=None, plan=None):
         self.data, self.cutoff, self.database = data, timestamp(cutoff), database
         self.quality = Quality(self.cutoff, scope_district_id)
         self.original_counts = {entity:len(rows) for entity,rows in data.items()}
@@ -30,6 +30,7 @@ class Publisher:
         self.rejected = []
         self.maps = {}
         self.dates = {}
+        self.plan = plan
 
     def reject(self, entity, row, error):
         if isinstance(error, SourceDataError):
@@ -47,6 +48,10 @@ class Publisher:
         ))
 
     def upsert(self, model, row, values):
+        if self.plan is not None:
+            reused = self.plan.reuse(model,row['id'])
+            if reused is not None:
+                return reused
         values = dict(values, warehouse_updated_at=self.cutoff)
         if issubclass(model, (m.WarehouseFact, m.SourceDimension)):
             values["is_current_source_record"] = True
@@ -63,6 +68,8 @@ class Publisher:
             instance.full_clean(validate_unique=False)
             obj, _ = model.objects.using(self.database).update_or_create(source_id=row["id"], defaults=values)
         self.loaded[model.__name__] += 1
+        if self.plan is not None:
+            self.plan.record_write(model,row["id"])
         return obj
 
     def attempt(self, model, row, callback):
@@ -234,24 +241,32 @@ class Publisher:
             self.attempt(m.FactAssetCondition, row, observation)
 
     def publish(self):
-        run = m.ETLRun.objects.using(self.database).create(source_cutoff_at=self.cutoff)
+        before = {"web_job_id":self.plan.web_job_id} if self.plan is not None and getattr(self.plan,'web_job_id',None) else {}
+        run = m.ETLRun.objects.using(self.database).create(source_cutoff_at=self.cutoff,watermarks_before=before)
         self.run = run
         try:
             self.data = self.quality.prepare(self.data)
             self.rejected.extend(self.quality.rejected)
             with transaction.atomic(using=self.database):
-                for model in (m.FactComplaint, m.FactWorkOrder, m.FactAssetCondition,
-                              m.DimServiceCategory, m.DimLocation, m.DimAsset, m.DimFieldWorker, m.DimMaintenanceTeam):
-                    model.objects.using(self.database).filter(is_current_source_record=True).update(is_current_source_record=False)
-                self.static_dimensions()
+                if self.plan is not None:
+                    self.plan.prepare(self)
+                else:
+                    for model in (m.FactComplaint,m.FactWorkOrder,m.FactAssetCondition,m.DimServiceCategory,
+                                  m.DimLocation,m.DimAsset,m.DimFieldWorker,m.DimMaintenanceTeam):
+                        model.objects.using(self.database).filter(is_current_source_record=True).update(is_current_source_record=False)
+                if self.plan is None or self.plan.full:
+                    self.static_dimensions()
                 self.dimensions()
                 self.facts()
-                self.calendar()
-                # Reconcile actual current rows, not aggregate unrelated source and destination totals.
-                for model in (m.FactComplaint,m.FactWorkOrder,m.FactAssetCondition,m.DimServiceCategory,
-                              m.DimLocation,m.DimAsset,m.DimFieldWorker,m.DimMaintenanceTeam):
-                    require(model.objects.using(self.database).filter(is_current_source_record=True).count()
-                            == self.loaded[model.__name__], "RECONCILIATION_FAILED:"+model.__name__)
+                if self.plan is None or self.plan.full or any(self.loaded.values()):
+                    self.calendar()
+                if self.plan is not None:
+                    self.plan.reconcile(self)
+                else:
+                    for model in (m.FactComplaint,m.FactWorkOrder,m.FactAssetCondition,m.DimServiceCategory,
+                                  m.DimLocation,m.DimAsset,m.DimFieldWorker,m.DimMaintenanceTeam):
+                        require(model.objects.using(self.database).filter(is_current_source_record=True).count()
+                                == self.loaded[model.__name__],"RECONCILIATION_FAILED:"+model.__name__)
                 m.ETLDataQualityIssue.objects.using(self.database).bulk_create([
                     m.ETLDataQualityIssue(run=run,**values) for values in self.quality.issues
                 ])
@@ -270,7 +285,12 @@ class Publisher:
                     "loaded_counts": dict(self.loaded), "date_dimension_rows": m.DimDate.objects.using(self.database).count(),
                 }
                 run.error_summary = f"Rejected rows: {len(self.rejected)}; see ETLRejectedRecord." if self.rejected else ""
+                if self.plan is not None:
+                    run.watermarks_before.update({"previous_successful_run":self.plan.previous_run_id})
+                    run.watermarks_after.update(self.plan.metadata())
                 run.save(using=self.database)
+                if self.plan is not None and self.plan.checkpoint is not None:
+                    self.plan.checkpoint(run)
             return run
         except Exception as error:
             # The publication transaction rolled back; the audit row remains.

@@ -1,0 +1,7 @@
+{% if pager.pages > 1 %}
+<nav class="wh-pager" aria-label="{{ pager_label }}">
+  {% if pager.previous %}<a class="wh-button wh-button-soft" href="{{ pager.previous }}">السابق</a>{% endif %}
+  <span>صفحة {{ pager.number }} من {{ pager.pages }} · {{ pager.total }} سجل</span>
+  {% if pager.next %}<a class="wh-button wh-button-soft" href="{{ pager.next }}">التالي</a>{% endif %}
+</nav>
+{% endif %}

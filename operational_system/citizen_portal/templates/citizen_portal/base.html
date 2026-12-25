@@ -600,6 +600,8 @@
 
 
     </style>
+    <!-- CityVoice floating navigation: v8 -->
+    <link rel="stylesheet" href="{% static 'citizen_portal/css/citizen-floating-nav.css' %}?v=20261223-8">
 </head>
 
 <body class="{% block body_class %}{% endblock %}">
@@ -676,5 +678,7 @@
     {% block extra_js %}{% endblock %}
 
     {% include "citizen_portal/preferences.html" %}
+    <!-- CityVoice floating navigation script: v8 -->
+    <script src="{% static 'citizen_portal/js/citizen-floating-nav.js' %}?v=20261223-8"></script>
 </body>
 </html>

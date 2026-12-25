@@ -46,3 +46,5 @@ class AnalyticalUserProfile(models.Model):
 
     def __str__(self):
         return self.user.get_username()
+
+from .etl_control_models import ETLAutomationSettings, ETLWebJob, ETLWorkerRuntime  # noqa: E402,F401

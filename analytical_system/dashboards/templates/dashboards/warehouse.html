@@ -1,29 +1,53 @@
 {% extends "dashboards/base_analytics.html" %}
+{% load static %}
 {% block title %}مستودع البيانات{% endblock %}
 {% block content %}
-  <h1>مستودع البيانات</h1>
-  {% if data_error %}<p class="notice warning">تعذّرت قراءة سجل التحميل.</p>{% else %}
-    {% if latest_run.status == 'failed' %}
-      <p class="notice warning">تعذّرت آخر محاولة تحميل.{% if last_load %} آخر تحميل ناجح موضح أدناه.{% endif %}</p>
-    {% endif %}
-    {% if last_load %}
-    <div class="metrics">
-      <section class="card metric"><h2>آخر تحديث ناجح</h2><strong dir="ltr">{{ last_load.finished_at|default:last_load.started_at|date:"Y/m/d H:i" }}</strong></section>
-      <section class="card metric"><h2>السجلات المحمّلة</h2><strong>{{ last_load.rows_loaded }}</strong></section>
-      <section class="card metric"><h2>السجلات المرفوضة</h2><strong>{{ last_load.rows_rejected }}</strong></section>
-    </div>
-    {% endif %}
-    <section class="card"><h2>سجل تحديثات البيانات</h2>
-      {% if page.object_list %}
-      <div class="scroll"><table>
-      <thead><tr><th scope="col">وقت التشغيل</th><th scope="col">الحالة</th><th scope="col">المحمّلة</th><th scope="col">المرفوضة</th></tr></thead>
-      <tbody>{% for run in page %}<tr>
-        <td><bdi>{{ run.started_at|date:"Y/m/d H:i" }}</bdi></td>
-        <td><span class="status {{ run.status }}">{{ run.get_status_display }}</span></td>
-        <td>{{ run.rows_loaded }}</td><td>{{ run.rows_rejected }}</td>
-      </tr>{% endfor %}</tbody></table></div>
-      {% include "dashboards/_pagination.html" %}
-      {% else %}<p>لا توجد عمليات تحميل مسجلة حتى الآن.</p>{% endif %}
-    </section>
+<link rel="stylesheet" href="{% static 'dashboards/warehouse/summary.css' %}?v=7">
+<div id="cw7" data-layout-version="7" dir="rtl">
+  <div class="cw-header"><h1>مستودع البيانات</h1><a class="cw-refresh" href="{{ display.refresh_url|default:'?' }}" title="إعادة قراءة المستودع؛ لا يشغّل نقل البيانات">تحديث العرض ↻</a></div>
+  {% include "dashboards/_etl_controls.html" %}
+  {% if data_error %}<div class="cw-notice cw-danger" role="status">تعذّرت قراءة سجل المستودع؛ يلزم مراجعة الاتصال مع مسؤول النظام.</div>{% else %}
+  <nav class="cw-tabs" aria-label="أقسام المستودع">{% for tab in display.nav %}<a href="{{ tab.url }}" {% if tab.active %}aria-current="page"{% endif %}>{{ tab.label }}</a>{% endfor %}</nav>
+  {% if publication_changed %}<div class="cw-notice cw-warning" role="status">نُشرت بيانات جديدة أثناء القراءة؛ حدّثي العرض.</div>{% endif %}
+  <div class="cw-meta"><span>آخر تحديث ناجح: <strong><bdi>{% if last_success %}{{ last_success.finished_at|default:last_success.started_at|date:"Y/m/d H:i" }}{% else %}لم يُسجَّل تحديث ناجح بعد{% endif %}</bdi></strong></span>{% if freshness == 'old' %}<span class="cw-pill cw-warning" title="عمر بيانات المصدر تجاوز {{ freshness_hours }} ساعة">مضى أكثر من {{ freshness_hours }} ساعة على البيانات المعروضة</span>{% elif freshness == 'future' %}<span class="cw-pill cw-warning">راجعي توقيت البيانات</span>{% elif freshness == 'recent' %}<span class="cw-pill cw-success">تحديث حديث</span>{% endif %}</div>
+
+  {% if display.panel == 'overview' %}
+  <div class="cw-counts" aria-label="السجلات المتاحة حاليًا في المستودع">{% if inventory_error %}<p class="cw-note">أعداد البيانات غير متاحة؛ يلزم مراجعة الاتصال.</p>{% else %}{% for card in display.cards %}<div class="cw-count"><strong>{{ card.value }}</strong><span>{{ card.label }}</span></div>{% endfor %}{% endif %}</div>
+  {% if not inventory_error and period_start %}<p class="cw-note cw-period">فترة البلاغات الموجودة: <bdi>{{ period_start|date:"Y/m/d" }} – {{ period_end|date:"Y/m/d" }}</bdi></p>{% endif %}
+  <div class="cw-card" role="region" aria-labelledby="cw-run-heading">
+    <div class="cw-card-head"><h2 id="cw-run-heading">آخر عملية نقل وتجهيز للبيانات <span class="cw-english">ETL</span></h2>{% if display.run %}<span class="cw-pill cw-{{ display.run.tone }}">{{ display.run.label }}</span>{% endif %}</div>
+    {% if display.run %}<div class="cw-run-metrics">
+      <div><span>سجلات قُرئت من نظام البلدية</span><strong>{% if display.published %}{{ display.run.extracted }}{% else %}—{% endif %}</strong></div>
+      <div><span>سجلات حُمّلت أو حُدّثت</span><strong>{% if display.published %}{{ display.run.loaded }}{% else %}—{% endif %}</strong></div>
+      <div><span>سجلات رُفض تحميلها</span><strong>{% if display.published %}{{ display.run.rejected }}{% else %}—{% endif %}</strong></div>
+      <div><span>المدة المسجّلة</span><strong>{{ display.run.duration }}</strong></div>
+    </div><p class="cw-note">هذه سجلات من عدة جداول؛ المقروءة تشمل الإجراءات والتقييمات، والمحمّلة ليست عدد بلاغات جديدة.</p>
+    {% if not display.published %}<p class="cw-notice cw-{{ display.check_tone }}">{{ display.check_title }}. {{ display.check_text }}</p>{% endif %}
+    {% else %}<p class="cw-empty">لا توجد عمليات تحديث مسجّلة بعد.</p>{% endif %}
+  </div>
+  <div class="cw-quality-strip"><div><h2>نتيجة الفحص</h2><span>{{ display.check_title }}</span></div><div><span>ملاحظات تصحيح وتوحيد</span><strong>{{ display.corrections|default_if_none:"—" }}</strong></div><div><span>ملاحظات تحتاج مراجعة</span><strong>{{ display.review_count|default_if_none:"—" }}</strong></div><a href="?panel=quality">تفاصيل الجودة ←</a></div>
+  {% if quality_mismatch or rejected_count_mismatch %}<p class="cw-notice cw-warning">توجد أعداد غير متطابقة في سجل الفحص؛ راجعي تفاصيل الجودة.</p>{% endif %}
+  <details class="cw-card cw-disclosure"><summary>سجل آخر ثلاثة تحديثات</summary>{% if display.history %}<div class="cw-table-scroll"><table><thead><tr><th scope="col">التاريخ</th><th scope="col">النتيجة</th><th scope="col">حُمّل أو حُدّث</th><th scope="col">مرفوضة</th></tr></thead><tbody>{% for item in display.history %}<tr data-wh-recent-run="{{ item.id }}"><th scope="row"><a href="{{ item.url }}"><bdi>{{ item.started_at|date:"Y/m/d H:i" }}</bdi></a></th><td><span class="cw-pill cw-{{ item.municipal_tone }}">{{ item.municipal_label }}</span></td><td>{% if item.status == 'succeeded' %}{{ item.loaded }}{% else %}—{% endif %}</td><td>{% if item.status == 'succeeded' %}{{ item.rejected }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="cw-note">لا توجد تحديثات مسجّلة بعد.</p>{% endif %}<a class="cw-small-link" href="{{ full_history_url }}">السجل الكامل</a></details>
+
+  {% elif display.panel == 'quality' %}
+  <div class="cw-card"><div class="cw-card-head"><h2>فحص آخر عملية نقل</h2>{% if display.run %}<span class="cw-pill cw-{{ display.check_tone }}">{{ display.check_title }}</span>{% endif %}</div>
+    <div class="cw-quality-counts">{% for item in display.severity_rows %}<div class="cw-{{ item.tone }}"><strong>{{ item.count|default_if_none:"—" }}</strong><span>{{ item.name }}</span></div>{% endfor %}</div>
+    <p class="cw-note">التصحيح والتحذير والخطأ أعداد ملاحظات؛ قد يحمل السجل أكثر من ملاحظة. السجلات التي لم تُحمّل لها عدّاد مستقل.</p>
+    {% if quality_error %}<p class="cw-notice cw-warning">تعذّرت قراءة تفاصيل الفحص؛ لا تُعدّ الأرقام غير المتاحة أصفارًا.</p>{% elif not quality_available %}<p class="cw-note">تفاصيل الفحص غير مسجّلة لهذا التشغيل.</p>{% else %}<p class="cw-note">مصدر الأرقام: {{ quality_source }}.</p>{% endif %}
+    {% if display.unknown_count %}<p class="cw-notice cw-warning">توجد {{ display.unknown_count }} ملاحظة غير مصنّفة تحتاج مراجعة.</p>{% endif %}
+    {% if quality_mismatch or rejected_count_mismatch %}<p class="cw-notice cw-warning">يوجد اختلاف بين الأعداد المحفوظة وتفاصيل الفحص؛ يراجعه مسؤول النظام.</p>{% endif %}
+  </div>
+  <div class="cw-card"><h2>أبرز الملاحظات المسجّلة</h2>{% if display.top_rules %}<div class="cw-table-scroll"><table><thead><tr><th scope="col">الملاحظة</th><th scope="col">عدد الملاحظات</th></tr></thead><tbody>{% for rule in display.top_rules %}<tr><th scope="row">{% if rule.label == rule.code %}ملاحظة تحتاج إلى مراجعة فنية{% else %}{{ rule.label }}{% endif %}</th><td>{{ rule.count }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="cw-note">لا توجد تفاصيل ملاحظات متاحة لهذا التشغيل.</p>{% endif %}</div>
+  <div class="cw-check-guide"><h2>ما الذي تتناوله قواعد الفحص؟</h2><p>القيم المطلوبة · التكرار · توحيد التنسيقات · العلاقات بين السجلات · التواريخ · المواقع عند توفر حدود صالحة.</p></div>
+
+  {% elif display.panel == 'tables' %}
+  <div class="cw-table-summary"><div><strong>{{ display.table_count|default_if_none:"—" }}</strong><span>جدولًا متابعًا</span></div><div><strong>{{ display.fact_count|default_if_none:"—" }}</strong><span>جداول حقائق</span></div><div><strong>{{ display.dimension_count|default_if_none:"—" }}</strong><span>جداول أبعاد</span></div></div>
+  <div class="cw-card"><div class="cw-card-head"><h2>أعداد السجلات في الجداول</h2><form method="get"><input type="hidden" name="panel" value="tables"><label for="cw-table-group" class="cw-sr-only">نوع الجداول</label><select name="table_group" id="cw-table-group"><option value="all" {% if display.table_group == 'all' %}selected{% endif %}>كل الجداول</option><option value="facts" {% if display.table_group == 'facts' %}selected{% endif %}>الحقائق فقط</option><option value="dimensions" {% if display.table_group == 'dimensions' %}selected{% endif %}>الأبعاد فقط</option></select><button type="submit">عرض</button></form></div>
+    {% if inventory_error %}<p class="cw-notice cw-warning">تعذّرت قراءة أعداد الجداول.</p>{% else %}<div class="cw-table-scroll cw-bounded" tabindex="0" role="region" aria-label="جداول المستودع وعدد سجلاتها"><table><thead><tr><th scope="col">الجدول</th><th scope="col">النوع</th><th scope="col">عدد السجلات المتاحة</th></tr></thead><tbody>{% for row in display.tables %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.kind }}</td><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+    <p class="cw-note">الحقائق تسجّل البلاغات والعمل والصيانة؛ والأبعاد تصفها بالخدمة والحي والأصل والتاريخ والحالة.</p><p class="cw-note">الأعداد تخص السجلات المشمولة حاليًا. قوائم الحالات والأولويات تعرض عدد قيمها، والسجلات خارج آخر نقل محفوظة في التقرير الفني.</p>
+  </div>
   {% endif %}
+  <footer class="cw-footer"><span>تحديث العرض يقرأ المستودع ولا يشغّل نقلًا جديدًا.</span><a href="{{ technical_url }}">التقرير الفني الكامل ←</a></footer>
+  {% endif %}
+</div>
 {% endblock %}

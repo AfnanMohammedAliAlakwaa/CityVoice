@@ -1117,3 +1117,6 @@ class ETLDataQualityIssue(models.Model):
         db_table = "dw_etl_data_quality_issue"
         ordering = ["run_id", "id"]
         verbose_name = "ملاحظة جودة نقل البيانات"
+
+# Incremental state is separate from the retained ETL run history.
+from .incremental_models import ETLIncrementalState  # noqa: E402,F401

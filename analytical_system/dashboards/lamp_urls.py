@@ -6,13 +6,16 @@ from .lamp_auth import (
     AnalyticalLogoutView,
     AnalyticalReadyView,
 )
-from . import profile_views
+from . import profile_views, etl_views
 
 
 app_name = "analytical_auth"
 
 
 urlpatterns = [
+    path('warehouse/etl/status/',etl_views.status,name='warehouse_etl_status'),
+    path('warehouse/etl/run/',etl_views.run,name='warehouse_etl_run'),
+    path('warehouse/etl/schedule/',etl_views.schedule,name='warehouse_etl_schedule'),
     path(
         "login/",
         AnalyticalLoginView.as_view(),

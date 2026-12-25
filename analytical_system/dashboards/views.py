@@ -109,12 +109,5 @@ def findings(request):
 
 @analytics_scope('view_etlrun')
 def warehouse(request):
-    context = {'section': 'warehouse'}
-    try:
-        runs = ETLRun.objects.all()
-        context.update(last_load=reporting.latest_load(), latest_run=runs.first(),
-                       page=Paginator(runs, 20).get_page(request.GET.get('page')))
-    except DatabaseError:
-        logger.exception('CityVoice ETL history unavailable')
-        context['data_error'] = True
-    return render(request, 'dashboards/warehouse.html', context)
+    from .warehouse_monitor import warehouse_response
+    return warehouse_response(request)

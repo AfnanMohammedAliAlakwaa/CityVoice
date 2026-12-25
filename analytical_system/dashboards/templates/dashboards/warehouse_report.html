@@ -1,0 +1,14 @@
+{% load static %}
+<!doctype html><html lang="ar" dir="rtl" data-appearance="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تقرير تشغيل المستودع #{{ selected.id }} | CityVoice</title><link rel="stylesheet" href="{% static 'dashboards/warehouse/monitor.css' %}?v=20261223-3"><script defer src="{% static 'dashboards/warehouse/monitor.js' %}?v=20261223-3"></script></head>
+<body class="wh-report"><main class="wh">
+  <header class="wh-hero"><div><p class="wh-eyebrow">CityVoice · تقرير مستودع البيانات</p><h1>تقرير التشغيل <bdi>#{{ selected.id }}</bdi></h1><p>أُنشئ في <bdi>{{ generated_at|date:"Y/m/d H:i:s" }}</bdi></p></div><button class="wh-button wh-no-print" data-wh-print type="button">طباعة / حفظ PDF</button></header>
+  {% include "dashboards/_warehouse_run_details.html" with report_mode=True %}
+  <section class="wh-card"><h2>ملخص ملاحظات الجودة</h2>{% if quality_error %}<p class="wh-notice wh-warning">تعذّرت قراءة تفاصيل الجودة.</p>{% elif quality_available %}<p class="wh-help">{{ quality_source }}</p><div class="wh-quality-metrics">{% for item in quality_totals %}<div class="wh-quality-count wh-{{ item.code }}"><span>{{ item.label }}</span><strong>{{ item.count }}</strong></div>{% endfor %}</div>{% else %}<p>لا يوجد تقرير جودة تفصيلي محفوظ لهذا التشغيل.</p>{% endif %}
+    {% if quality_mismatch %}<p class="wh-notice wh-warning">يوجد اختلاف بين الملخص المحفوظ وسجل الجودة التفصيلي.</p>{% endif %}
+    {% if rejected_count_mismatch %}<p class="wh-notice wh-warning">عداد الاستبعاد المحفوظ {{ selected.rejected }}، وعدد التفاصيل المتاحة {{ audit_rejected_count }}.</p>{% endif %}
+    {% if top_rules %}<div class="wh-rule-list">{% for item in top_rules %}<div><span>{{ item.label }} <small><bdi>{{ item.code }}</bdi></small></span><strong>{{ item.count }}</strong></div>{% endfor %}</div>{% endif %}
+    <p class="wh-help">تفاصيل الملاحظات والسجلات المستبعدة متاحة للتنزيل بصيغة CSV من التقرير الفني التفصيلي. قد يحمل السجل أكثر من ملاحظة.</p>
+  </section>
+  <section class="wh-card"><h2>أعداد المستودع وقت إنشاء هذا التقرير</h2><p class="wh-help">هذه الأعداد حالية وقت قراءة التقرير، وقد تختلف عن أعداد التشغيل التاريخي المختار أعلاه.</p>{% if publication_changed %}<p class="wh-notice wh-warning">نُشرت لقطة جديدة أثناء القراءة؛ أعيدي إنشاء التقرير.</p>{% endif %}{% if inventory_error %}<p>تعذّرت قراءة الجداول.</p>{% else %}<table class="wh-table"><thead><tr><th scope="col">الجدول</th><th scope="col">حالي</th><th scope="col">مؤرشف</th><th scope="col">الإجمالي</th></tr></thead><tbody>{% for item in inventory_rows %}<tr><th scope="row">{{ item.label }}</th><td>{{ item.current|default_if_none:"—" }}</td><td>{{ item.archived|default_if_none:"—" }}</td><td>{{ item.total }}</td></tr>{% endfor %}</tbody></table>{% endif %}</section>
+  <footer class="wh-footnote">تقرير متابعة · لا يتضمن أوصاف البلاغات أو تعليقات المواطنين أو بيانات الاتصال.</footer>
+</main></body></html>
